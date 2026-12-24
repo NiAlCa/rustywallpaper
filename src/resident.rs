@@ -215,7 +215,7 @@ unsafe extern "system" fn wnd_proc(
     lparam: windows::Win32::Foundation::LPARAM,
 ) -> windows::Win32::Foundation::LRESULT {
     use windows::Win32::Foundation::LRESULT;
-    use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, PostQuitMessage, WM_DESTROY};
+    use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, PostQuitMessage, WM_DESTROY, WM_HOTKEY};
     const WM_LBUTTONUP: u32 = 0x0202;
     const WM_RBUTTONUP: u32 = 0x0205;
     if msg == WM_TRAY {
@@ -224,6 +224,11 @@ unsafe extern "system" fn wnd_proc(
             WM_RBUTTONUP => show_menu(hwnd),
             _ => {}
         }
+        return LRESULT(0);
+    }
+    // The selector hotkey (`hotkey.rs` registers it on this window).
+    if msg == WM_HOTKEY {
+        open_studio(true);
         return LRESULT(0);
     }
     static TASKBAR_CREATED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
@@ -260,11 +265,13 @@ unsafe fn run_inner() -> i32 {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::GetLastError;
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-    use windows::Win32::System::Threading::CreateMutexW;
+    use windows::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows::Win32::Storage::FileSystem::{FindCloseChangeNotification, FindNextChangeNotification};
+    use windows::Win32::System::Threading::{CreateMutexW, INFINITE};
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DispatchMessageW, RegisterClassW, RegisterWindowMessageW,
-        TranslateMessage, UnregisterClassW, HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE,
-        WNDCLASSW,
+        CreateWindowExW, DispatchMessageW, MsgWaitForMultipleObjects, PeekMessageW, RegisterClassW,
+        RegisterWindowMessageW, TranslateMessage, UnregisterClassW, HWND_MESSAGE, MSG, PM_REMOVE,
+        QS_ALLINPUT, WINDOW_EX_STYLE, WINDOW_STYLE, WM_QUIT, WNDCLASSW,
     };
 
     let mutex_w = wide(RESIDENT_MUTEX);
@@ -323,7 +330,6 @@ unsafe fn run_inner() -> i32 {
     }
     HWND_CELL.store(hwnd.0 as isize, Ordering::Relaxed);
 
-    crate::hotkey::start(&settings_hotkey());
     add_icon(hwnd);
     // Boot path: a resident started by the Logon Run entry (or a
     // manual `--resident` after a reboot) brings the wallpaper up
@@ -331,40 +337,75 @@ unsafe fn run_inner() -> i32 {
     // already up and the engine CLI just answers-and-exits.
     spawn_engine_start();
 
-    // Message pump with a settings poll: GetMessage blocks, so run a
-    // PeekMessage loop with a short sleep — the stub does nothing
-    // else and a 250ms wake costs nothing at this size.
-    let settings_path = crate::state::dir().join("settings.json");
-    let mut last_mtime: Option<std::time::SystemTime> = None;
-    let mut last_binding = settings_hotkey();
+    // Everything this process reacts to can wake it: its window's messages (tray, hotkey)
+    // and writes in the settings folder. It only wakes on a clock while a write settles
+    // (the studio truncates settings.json and then fills it) or while another app holds a chord.
+    let dir = crate::state::dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let settings_path = dir.join("settings.json");
+    let mut watch = watch_folder(&dir);
+    let mut settings_mtime = modified(&settings_path);
+    let mut binding = settings_hotkey();
+    let mut hotkeys = crate::hotkey::Registered::default();
+    let mut all_registered = hotkeys.apply(hwnd, &binding);
+    let mut settling = false;
     let mut msg = MSG::default();
     loop {
-        while windows::Win32::UI::WindowsAndMessaging::PeekMessageW(&mut msg, None, 0, 0, windows::Win32::UI::WindowsAndMessaging::PM_REMOVE).as_bool() {
-            if msg.message == windows::Win32::UI::WindowsAndMessaging::WM_QUIT {
+        while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+            if msg.message == WM_QUIT {
                 remove_icon(hwnd);
                 let _ = UnregisterClassW(PCWSTR(class_name.as_ptr()), Some(instance));
                 return 0;
             }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
-            if msg.message == windows::Win32::UI::WindowsAndMessaging::WM_CLOSE {
-                // DefWindowProc destroys on WM_CLOSE; WM_DESTROY posts quit.
+        }
+        let timeout = if settling {
+            100
+        } else if watch.is_none() || !all_registered {
+            1000
+        } else {
+            INFINITE
+        };
+        let woke = MsgWaitForMultipleObjects(watch.as_ref().map(std::slice::from_ref), false, timeout, QS_ALLINPUT);
+        if woke == WAIT_TIMEOUT {
+            settling = false;
+            watch = watch.or_else(|| watch_folder(&dir));
+            let mtime = modified(&settings_path);
+            if mtime != settings_mtime {
+                settings_mtime = mtime;
+                binding = settings_hotkey();
+            }
+            all_registered = hotkeys.apply(hwnd, &binding);
+        } else if let Some(folder) = watch.filter(|_| woke == WAIT_OBJECT_0) {
+            settling = true;
+            if FindNextChangeNotification(folder).is_err() || !dir.is_dir() {
+                // Somebody deleted the folder; the one that replaces it needs a watch of its own.
+                let _ = FindCloseChangeNotification(folder);
+                watch = None;
             }
         }
-        if crate::hotkey::take() {
-            open_studio(true);
-        }
-        let mtime = std::fs::metadata(&settings_path).and_then(|m| m.modified()).ok();
-        if mtime != last_mtime {
-            last_mtime = mtime;
-            let binding = settings_hotkey();
-            if binding != last_binding {
-                last_binding = binding.clone();
-                crate::hotkey::set_user_binding(&binding);
-            }
-        }
-        std::thread::sleep(std::time::Duration::from_millis(250));
     }
+}
+
+fn modified(path: &std::path::Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+}
+
+/// A handle that is signalled when a file in `dir` is written, created or renamed.
+fn watch_folder(dir: &std::path::Path) -> Option<windows::Win32::Foundation::HANDLE> {
+    use windows::Win32::Storage::FileSystem::{
+        FindFirstChangeNotificationW, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+    };
+    let path = wide(&dir.to_string_lossy());
+    unsafe {
+        FindFirstChangeNotificationW(
+            windows::core::PCWSTR(path.as_ptr()),
+            false,
+            FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_FILE_NAME,
+        )
+    }
+    .ok()
 }
 
 // ---------------------------------------------------------------------
