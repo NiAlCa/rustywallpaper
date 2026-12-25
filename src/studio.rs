@@ -3201,6 +3201,10 @@ impl Studio {
             .absolute()
             .left(at.x)
             .top(at.y)
+            // A press on the menu must not reach the window, which closes the menu before the
+            // click arrives.
+            .occlude()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(menu)
             .into_any_element()
     }
@@ -3464,6 +3468,9 @@ impl Studio {
     /// so an open always starts blank (rustyfiles palette behavior).
     pub(crate) fn toggle_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.palette_open = !self.palette_open;
+        // Open menus are drawn above everything, so also above the palette.
+        self.hdr_menu = false;
+        self.ctx_menu = None;
         self.palette_query.clear();
         self.palette_cursor = 0;
         self.palette_input
@@ -6683,11 +6690,15 @@ impl Render for Studio {
                                             }))
                                     };
                                     let _ = (muted2, danger);
-                                    d.child(
+                                    // Drawn last, or the page below would cover it.
+                                    d.child(deferred(
                                         div()
                                             .absolute()
                                             .right(px(0.))
                                             .top(px(34.))
+                                            // As in `ctx_menu_layer`: keep the press here.
+                                            .occlude()
+                                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                                             .child(
                                                 v_flex()
                                                     .w(px(220.))
@@ -6705,7 +6716,7 @@ impl Render for Studio {
                                                     .child(row("hdr-m-mute", if self.settings.audio_muted { crate::i18n::t("Unmute wallpaper").into() } else { crate::i18n::t("Mute wallpaper").into() }, !self.settings.audio_muted, "mute", cx))
                                                     .into_any_element(),
                                             ),
-                                    )
+                                    ))
                                 }),
                         ),
                 ),
