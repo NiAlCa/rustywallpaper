@@ -159,6 +159,19 @@ pub fn tray_hicon(accent: u32) -> Option<HICON> {
     make_icon(accent, 16)
 }
 
+/// The accent's HICON at the shell's tray size for a DPI (`16 * dpi / 96`, so
+/// 16/20/24/32 px at 100/125/150/200%), caller-owned. The shell does not scale a
+/// 16px handle crisply, so the stub asks for the size it will draw at.
+#[cfg(windows)]
+pub fn tray_hicon_at(accent: u32, size: u32) -> Option<HICON> {
+    make_icon(accent, size.clamp(16, 64))
+}
+
+#[cfg(not(windows))]
+pub fn tray_hicon_at(_accent: u32, _size: u32) -> Option<()> {
+    None
+}
+
 #[cfg(not(windows))]
 pub fn tray_hicon(_accent: u32) -> Option<()> {
     None

@@ -1182,6 +1182,7 @@ impl Studio {
                     .startup_known
                     .unwrap_or(this.settings.start_with_windows);
                 this.settings.start_with_windows = next;
+                this.settings.autostart_declined = !next;
                 this.startup_known = Some(next);
                 save_settings(&this.settings);
                 cx.spawn(async move |this, cx| {
@@ -1663,6 +1664,122 @@ impl Studio {
             ));
         }
 
+        // ---- Wallpaper Engine library connection (Links tab, issue #5) ---
+        // The toggle lists the user's own Wallpaper Engine wallpapers (Steam
+        // Workshop 431960 and the WE projects) in the library, in place; the
+        // description is the live answer (off / found / not found here).
+        let we_on = self.settings.we_library;
+        let we_count = self
+            .videos
+            .iter()
+            .filter(|v| !crate::state::in_library(v))
+            .count();
+        let we_has_folders = !self.settings.we_folders.is_empty();
+        let we_desc: String = if !we_on {
+            crate::i18n::t("Shows the wallpapers from your Wallpaper Engine library (Steam Workshop and your WE projects) in the library, in place.").to_string()
+        } else if we_count > 0 && we_has_folders {
+            crate::i18n::tf(
+                "Connected: {count} wallpapers from your Wallpaper Engine library and your folders show in the library and stay where they are.",
+                &[("count", we_count.to_string())],
+            )
+        } else if we_count > 0 {
+            crate::i18n::tf(
+                "Connected: {count} wallpapers from your Wallpaper Engine library show in the library and stay where Steam keeps them.",
+                &[("count", we_count.to_string())],
+            )
+        } else if we_has_folders {
+            crate::i18n::t("No wallpapers were found in your folders yet. Each wallpaper needs its own folder with a project.json inside.").to_string()
+        } else {
+            crate::i18n::t("No Wallpaper Engine library was found on this PC. Steam keeps Workshop wallpapers under steamapps\\workshop\\content\\431960.").to_string()
+        };
+        let we_library_card = Self::card(
+            &p,
+            Some(IC[16]),
+            crate::i18n::t("Wallpaper Engine library"),
+            &we_desc,
+            self.switch_control(&p, "pref-we-library", we_on, cx, |this, cx| {
+                this.settings.we_library = !this.settings.we_library;
+                save_settings(&this.settings);
+                cx.notify();
+                // The scan walks the Steam Workshop tree: keep it off the UI thread.
+                this.rescan_library_off_thread(cx);
+            }),
+        );
+        // Folders of Wallpaper Engine wallpapers downloaded outside Steam (no
+        // Steam or WE install needed): each one is scanned like the WE library
+        // and nothing is copied (issue #5).
+        let mut we_extra: Vec<AnyElement> = Vec::new();
+        if we_on {
+            we_extra.push(Self::card(
+                &p,
+                Some('\u{E8B7}'),
+                crate::i18n::t("Downloaded wallpapers"),
+                crate::i18n::t("Add any folder of Wallpaper Engine wallpapers you got outside Steam. One folder per wallpaper, with a project.json inside. It is scanned like your WE library and nothing is copied."),
+                Self::card_button(
+                    &p,
+                    "pref-we-add-folder",
+                    crate::i18n::t("Add folder…").into(),
+                    cx,
+                    |this, cx| {
+                        cx.spawn(async move |this, cx| {
+                            let picked = cx
+                                .background_executor()
+                                .spawn(async { crate::we_library::pick_folder() })
+                                .await;
+                            if let Some(dir) = picked {
+                                let _ = this.update(cx, |this, cx| {
+                                    let folder = dir.to_string_lossy().into_owned();
+                                    if !this
+                                        .settings
+                                        .we_folders
+                                        .iter()
+                                        .any(|f| f.eq_ignore_ascii_case(&folder))
+                                    {
+                                        this.settings.we_folders.push(folder);
+                                        save_settings(&this.settings);
+                                        this.toast(
+                                            crate::i18n::t("Folder added to the library"),
+                                            cx,
+                                        );
+                                        this.rescan_library_off_thread(cx);
+                                    }
+                                    cx.notify();
+                                });
+                            }
+                        })
+                        .detach();
+                    },
+                ),
+            ));
+            for (index, folder) in self.settings.we_folders.iter().enumerate() {
+                let title = std::path::Path::new(folder)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| folder.clone());
+                let folder_owned = folder.clone();
+                we_extra.push(Self::card(
+                    &p,
+                    Some('\u{E8B7}'),
+                    &title,
+                    folder,
+                    Self::card_button(
+                        &p,
+                        format!("pref-we-folder-{index}"),
+                        crate::i18n::t("Remove").into(),
+                        cx,
+                        move |this, cx| {
+                            this.settings.we_folders.retain(|f| {
+                                !f.eq_ignore_ascii_case(&folder_owned)
+                            });
+                            save_settings(&this.settings);
+                            this.rescan_library_off_thread(cx);
+                            cx.notify();
+                        },
+                    ),
+                ));
+            }
+        }
+
         // ---- assemble, filtered by preferences_tab -------------------
         let mut body: Vec<AnyElement> = Vec::new();
         match self.preferences_tab {
@@ -1675,6 +1792,8 @@ impl Studio {
             }
             2 => {
                 body.push(Self::section(&p, crate::i18n::t("Profiles & sources")));
+                body.push(we_library_card);
+                body.extend(we_extra);
                 body.extend(link_rows);
                 body.push(Self::section(&p, "Backup"));
                 body.push(setup_card);
