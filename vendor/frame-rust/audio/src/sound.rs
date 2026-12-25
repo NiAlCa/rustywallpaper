@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Cursor;
 
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player};
 
 /// Wallpaper Engine `playbackmode` for a `kind=Sound` scene object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -136,16 +136,17 @@ impl SceneSoundPlayer {
 
             let mut appended = 0usize;
             for bytes in &spec.tracks {
-                match Decoder::new(Cursor::new(bytes.clone())) {
-                    Ok(src) => {
-                        match spec.mode {
-                            SoundPlaybackMode::Loop | SoundPlaybackMode::Random => {
-                                player.append(src.repeat_infinite());
-                            }
-                            SoundPlaybackMode::Single => {
-                                player.append(src);
-                            }
-                        }
+                let file = Cursor::new(bytes.clone());
+                let added = match spec.mode {
+                    // Decoded again each time round: `repeat_infinite` keeps the whole sound
+                    // decoded in memory, 20 MB or more for each minute of stereo.
+                    SoundPlaybackMode::Loop | SoundPlaybackMode::Random => {
+                        Decoder::new_looped(file).map(|src| player.append(src))
+                    }
+                    SoundPlaybackMode::Single => Decoder::new(file).map(|src| player.append(src)),
+                };
+                match added {
+                    Ok(()) => {
                         appended += 1;
                         // For looping single-track ambient beds, avoid queuing duplicate infinite sources.
                         if matches!(spec.mode, SoundPlaybackMode::Loop) {
@@ -289,6 +290,7 @@ impl SceneSoundPlayer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rodio::Source;
 
     fn build_minimal_wav_bytes(samples: u32) -> Vec<u8> {
         let data_len = samples * 2;
@@ -338,5 +340,18 @@ mod tests {
         player.set_paused(true);
         player.stop();
         assert_eq!(player.active_layer_count(), 0);
+    }
+
+    #[test]
+    fn a_looped_sound_repeats_without_a_gap() {
+        let mut wav = build_minimal_wav_bytes(4410);
+        for (index, sample) in wav[44..].chunks_exact_mut(2).enumerate() {
+            sample.copy_from_slice(&((index * 7 % 20_000) as i16).to_le_bytes());
+        }
+        let looped = Decoder::new_looped(Cursor::new(wav.clone())).unwrap();
+        let buffered = Decoder::new(Cursor::new(wav)).unwrap().repeat_infinite();
+        assert_eq!(looped.channels(), buffered.channels());
+        assert_eq!(looped.sample_rate(), buffered.sample_rate());
+        assert!(looped.zip(buffered).take(15_000).all(|(a, b)| a == b));
     }
 }
