@@ -3202,9 +3202,19 @@ impl Studio {
             .left(at.x)
             .top(at.y)
             // A press on the menu must not reach the window, which closes the menu before the
-            // click arrives.
+            // click arrives; a focused text field is committed here instead, as that handler
+            // would have done.
             .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    if let Some(input) = this.focused_input(window, cx) {
+                        this.commit_state(&input, cx);
+                        window.focus(&this.focus, cx);
+                    }
+                    cx.stop_propagation();
+                }),
+            )
             .child(menu)
             .into_any_element()
     }
@@ -6756,9 +6766,19 @@ impl Render for Studio {
                                             .absolute()
                                             .right(px(0.))
                                             .top(px(34.))
-                                            // As in `ctx_menu_layer`: keep the press here.
+                                            // As in `ctx_menu_layer`: keep the press here, and
+                                            // commit a focused text field before stopping it.
                                             .occlude()
-                                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                            .on_mouse_down(
+                                                MouseButton::Left,
+                                                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                                                    if let Some(input) = this.focused_input(window, cx) {
+                                                        this.commit_state(&input, cx);
+                                                        window.focus(&this.focus, cx);
+                                                    }
+                                                    cx.stop_propagation();
+                                                }),
+                                            )
                                             .child(
                                                 v_flex()
                                                     .w(px(220.))
