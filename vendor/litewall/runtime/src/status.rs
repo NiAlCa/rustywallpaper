@@ -88,7 +88,7 @@ use windows::Win32::System::SystemServices::{
 };
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetCurrentProcessId, OpenProcess, SetPriorityClass,
-    HIGH_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_QUERY_LIMITED_INFORMATION,
+    BELOW_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Shell::ShellExecuteW;
@@ -993,8 +993,10 @@ impl Controller {
                     || Instant::now() >= until
                 {
                     self.boot_boost_until = None;
+                    // The wallpaper is settled: below normal keeps it out of the way of
+                    // the app in front, as frame-tools does after its first frame.
                     unsafe {
-                        let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
+                        let _ = SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
                     }
                     if self.taskbar_hud_settings.enabled {
                         self.taskbar_hud_dirty = true;
