@@ -34,7 +34,7 @@ pub struct StartMenuSettings {
 impl Default for StartMenuSettings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             style: "glass".into(),
             opacity: 0,
             corner_radius: 28,
@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn start_menu_settings_roundtrip_and_validation() {
         let mut s = StartMenuSettings::default();
-        assert!(s.enabled);
+        assert!(!s.enabled);
         assert_eq!(s.style, "glass");
         assert_eq!(s.opacity, 0);
         assert_eq!(s.corner_radius, 28);

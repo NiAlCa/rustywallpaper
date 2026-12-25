@@ -48,7 +48,7 @@ pub struct TaskbarSettings {
 impl Default for TaskbarSettings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             style: "shelf".into(),
             opacity: 0,
             tint_rgb: 0x000000,
@@ -248,7 +248,7 @@ mod tests {
     #[test]
     fn taskbar_settings_roundtrip_and_validation() {
         let mut s = TaskbarSettings::default();
-        assert!(s.enabled);
+        assert!(!s.enabled);
         assert_eq!(s.style, "shelf");
         assert_eq!(s.opacity, 0);
         assert!(s.hide_border);
@@ -309,6 +309,8 @@ mod tests {
     #[test]
     fn effective_style_supports_themes_and_ignores_start_menu() {
         let mut s = TaskbarSettings::default();
+        assert!(!s.enabled);
+        s.enabled = true;
         assert_eq!(effective_style(&s, false, false, 26300), "shelf");
         // Start menu open never overrides taskbar appearance.
         assert_eq!(effective_style(&s, false, true, 26300), "shelf");

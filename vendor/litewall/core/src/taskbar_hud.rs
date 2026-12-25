@@ -59,7 +59,7 @@ pub struct TaskbarHudSettings {
 impl Default for TaskbarHudSettings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             show_cpu: true,
             show_ram: true,
             show_gpu: true,
@@ -529,6 +529,7 @@ mod tests {
     #[test]
     fn settings_parse_roundtrip_and_normalization() {
         let mut s = TaskbarHudSettings::default();
+        assert!(!s.enabled);
         assert_eq!(s.refresh_ms, 2000);
         s.cpu_unit = "ghz".into();
         s.ram_unit = "used_total".into();

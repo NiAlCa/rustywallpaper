@@ -532,7 +532,7 @@ pub struct RadialSettings {
 impl Default for RadialSettings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             hotkey: "Ctrl+Alt+Space".into(),
             launch_mode: "hover-instant".into(),
             dwell_ms: 140,
@@ -804,6 +804,7 @@ mod tests {
     #[test]
     fn radial_settings_roundtrip_and_security_validation() {
         let s = RadialSettings::default();
+        assert!(!s.enabled);
         assert_eq!(s.items.len(), 5);
         assert_eq!(
             s.items
