@@ -588,7 +588,7 @@ unsafe fn run_inner() -> i32 {
                 let _ = FindCloseChangeNotification(folder);
                 watch = None;
             }
-        } else if let Some(folder) = look_watch.filter(|_| woke == WAIT_OBJECT_0 + 1) {
+        } else if let Some(folder) = look_watch.filter(|_| woke.0 == WAIT_OBJECT_0.0 + 1) {
             settling = true;
             if FindNextChangeNotification(folder).is_err() {
                 let _ = FindCloseChangeNotification(folder);
@@ -608,8 +608,6 @@ unsafe fn run_inner() -> i32 {
                 refresh_icon(hwnd, accent);
             }
         }
-    }
-}
     }
 }
 

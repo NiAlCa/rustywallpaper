@@ -550,7 +550,7 @@ impl SceneSession {
             if paused {
                 // A paused scene should cost only the frame it leaves on screen: hand back
                 // the script heap and the pages the load touched, as frame-tools does on pause.
-                for renderer in &self.renderers {
+                for renderer in scenes(&self.renderers) {
                     renderer.run_script_gc();
                 }
                 self.gpu.wait_idle();
