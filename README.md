@@ -160,13 +160,13 @@ Download from the [v0.5.2 release](https://github.com/pham-noah/rustywallpaper/r
 
 ## Benchmarks
 
-Measured 2026-12-23 on this machine: **i7-7700K, GTX 1080, 16 GB RAM, three displays spanning 5040×1920**. Each run settled before a 10 s sample. CPU is the share of one core; memory is private bytes.
+Measured 2026-12-25 on this machine: **i7-7700K, GTX 1080, 16 GB RAM, three displays spanning 5040×1920**. Each run settled before a 10 s sample. CPU is the share of one core; memory is private bytes.
 
 | Workload, three outputs | RustyWallpaper CPU | RustyWallpaper private MB | frame-rust 2.3.3 CPU | frame-rust private MB |
 |---|--:|--:|--:|--:|
 | 4K video | **12.0 / 12.4%** | **272 / 273** | 16.9% | 1,877 |
-| Animated 2-layer `.pkg` scene | 4.2 / 5.1% | 163 | 1.4 / 1.6% | 149 |
-| Static 2-layer `.pkg` scene | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
+| Animated 2-layer `.pkg` scene | 2.7 / 2.7% | 157 | 1.4 / 1.6% | 149 |
+| Static 2-layer `.pkg` scene | 0.4 / 0.6% | 147 | 0.0 / 0.3% | 145 |
 
 - Two runs each. The frame-rust video row uses its bundled `libmpv-2.dll` (libmpv 2.7), backend `gpu-next-zero-copy`, hardware decode on all three outputs.
 - Both park a still scene after its first frame: one paint, GPU idle, working set trimmed, then nothing until something changes. frame-tools waits for events; this engine wakes twice a second to look.
@@ -178,8 +178,8 @@ Same scenes, working set against private memory (30 fps, 3 outputs):
 
 | Program | Working set MB | Private MB |
 |---|---:|---:|
-| RustyWallpaper engine, animated `.pkg` | 112 | 163 |
-| RustyWallpaper engine, static `.pkg` | 11 / 13 | 156 |
+| RustyWallpaper engine, animated `.pkg` | 19 / 20 | 157 |
+| RustyWallpaper engine, static `.pkg` | 4.6 | 147 |
 | frame-rust 2.3.3 `frame-tools run-scene`, animated `.pkg` | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`, static `.pkg` | 2 / 4 | 145 |
 

@@ -164,13 +164,13 @@ Téléchargez depuis la [version v0.5.2](https://github.com/pham-noah/rustywallp
 <a id="benchmarks"></a>
 ## Benchmarks
 
-Mesuré le 23/12/2026 sur cette machine : **i7-7700K, GTX 1080, 16 Go de RAM, trois écrans couvrant 5040×1920**. Chaque analyse s'est installée avant un échantillon de 10 s. Le CPU est la part d'un cœur ; la mémoire est constituée d'octets privés.
+Mesuré le 25/12/2026 sur cette machine : **i7-7700K, GTX 1080, 16 Go de RAM, trois écrans couvrant 5040×1920**. Chaque analyse s'est installée avant un échantillon de 10 s. Le CPU est la part d'un cœur ; la mémoire est constituée d'octets privés.
 
 | Charge de travail, trois sorties | Processeur RustyWallpaper | RustyWallpaper Mo privé | Processeur frame-rust 2.3.3 | frame-rust Mo privé |
 |---|--:|--:|--:|--:|
 | Vidéo 4K | **12.0 / 12.4%** | **272 / 273** | 16.9% | 1,877 |
-| Scène animée `.pkg` à 2 couches | 4.2 / 5.1% | 163 | 1.4 / 1.6% | 149 |
-| Scène `.pkg` statique à 2 couches | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
+| Scène animée `.pkg` à 2 couches | 2.7 / 2.7% | 157 | 1.4 / 1.6% | 149 |
+| Scène `.pkg` statique à 2 couches | 0.4 / 0.6% | 147 | 0.0 / 0.3% | 145 |
 
 - Deux exécutions chacune. La ligne vidéo de frame-rust utilise sa `libmpv-2.dll` fournie (libmpv 2.7), moteur `gpu-next-zero-copy`, décodage matériel sur les trois sorties : 16.9 % et 1877 Mo privés, contre 12.0-12.4 % et 272-273 Mo ici.
 - Les deux garent une scène fixe après sa première image : une peinture, un GPU inactif, un jeu de travail coupé, puis plus rien jusqu'à ce que quelque chose change. frame-tools attend les événements ; ce moteur se réveille deux fois par seconde pour regarder.
@@ -182,8 +182,8 @@ Mêmes scènes, fonctionnant sur mémoire privée (30 ips, 3 sorties) :
 
 | Programme | Espace de travail Mo | Privé Mo |
 |---|---|---|
-| Moteur RustyWallpaper, `.pkg` animée | 112 | 163 |
-| Moteur RustyWallpaper, `.pkg` fixe | 11 / 13 | 156 |
+| Moteur RustyWallpaper, `.pkg` animée | 19 / 20 | 157 |
+| Moteur RustyWallpaper, `.pkg` fixe | 4.6 | 147 |
 | frame-rust 2.3.3 `frame-tools run-scene`, `.pkg` animée | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`, `.pkg` fixe | 2 / 4 | 145 |
 

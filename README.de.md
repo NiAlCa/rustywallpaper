@@ -164,13 +164,13 @@ Download von der [Version v0.5.2](https://github.com/pham-noah/rustywallpaper/re
 <a id="benchmarks"></a>
 ## Benchmarks
 
-Gemessen am 23.12.2026 auf dieser Maschine: **i7-7700K, GTX 1080, 16 GB RAM, drei Displays mit einer Auflösung von 5040×1920**. Jeder Lauf beruhigte sich vor einer 10-s-Probe. CPU ist der Anteil eines Kerns; Der Speicher besteht aus privaten Bytes.
+Gemessen am 25.12.2026 auf dieser Maschine: **i7-7700K, GTX 1080, 16 GB RAM, drei Displays mit einer Auflösung von 5040×1920**. Jeder Lauf beruhigte sich vor einer 10-s-Probe. CPU ist der Anteil eines Kerns; Der Speicher besteht aus privaten Bytes.
 
 | Last, drei Ausgänge | RustyWallpaper-CPU | RustyWallpaper privater MB | frame-rust 2.3.3 CPU | frame-rust privater MB |
 |---|--:|--:|--:|--:|
 | 4K-Video | **12.0 / 12.4%** | **272 / 273** | 16.9% | 1,877 |
-| Animierte 2-Ebenen-`.pkg`-Szene | 4.2 / 5.1% | 163 | 1.4 / 1.6% | 149 |
-| Statische 2-Ebenen-`.pkg`-Szene | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
+| Animierte 2-Ebenen-`.pkg`-Szene | 2.7 / 2.7% | 157 | 1.4 / 1.6% | 149 |
+| Statische 2-Ebenen-`.pkg`-Szene | 0.4 / 0.6% | 147 | 0.0 / 0.3% | 145 |
 
 - Je zwei Läufe. Die Video-Zeile von frame-rust läuft mit ihrer mitgelieferten `libmpv-2.dll` (libmpv 2.7), Backend `gpu-next-zero-copy`, Hardware-Dekodierung auf allen drei Ausgängen: 16.9 % und 1877 MB privat, hier 12.0-12.4 % und 272-273 MB.
 - Beide parken nach dem ersten Frame eine Standbildszene: ein Mal, GPU im Leerlauf, Arbeitssatz getrimmt, dann nichts, bis sich etwas ändert. frame-tools wartet auf Ereignisse; Dieser Motor wacht zweimal pro Sekunde auf, um nachzuschauen.
@@ -182,8 +182,8 @@ Gleiche Szenen, Arbeitssatz gegen privaten Speicher (30 fps, 3 Ausgänge):
 
 | Programm | Arbeitssatz MB | Privat MB |
 |---|---|---|
-| RustyWallpaper-Engine, animierte `.pkg` | 112 | 163 |
-| RustyWallpaper-Engine, statische `.pkg` | 11 / 13 | 156 |
+| RustyWallpaper-Engine, animierte `.pkg` | 19 / 20 | 157 |
+| RustyWallpaper-Engine, statische `.pkg` | 4.6 | 147 |
 | frame-rust 2.3.3 `frame-tools run-scene`, animierte `.pkg` | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`, statische `.pkg` | 2 / 4 | 145 |
 

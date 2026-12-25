@@ -164,13 +164,13 @@ Faça download da [versão v0.5.2](https://github.com/pham-noah/rustywallpaper/r
 <a id="benchmarks"></a>
 ## Benchmarks
 
-Medido em 23/12/2026 nesta máquina: **i7-7700K, GTX 1080, 16 GB de RAM, três monitores abrangendo 5040×1920**. Cada corrida foi estabelecida antes de uma amostra de 10 s. CPU é a participação de um núcleo; memória são bytes privados.
+Medido em 25/12/2026 nesta máquina: **i7-7700K, GTX 1080, 16 GB de RAM, três monitores abrangendo 5040×1920**. Cada corrida foi estabelecida antes de uma amostra de 10 s. CPU é a participação de um núcleo; memória são bytes privados.
 
 | Carga de trabalho, três saídas | CPU RustyWallpaper | RustyWallpaper MB privado | CPU frame-rust 2.3.3 | frame-rust MB privado |
 |---|--:|--:|--:|--:|
 | Vídeo 4K | **12.0 / 12.4%** | **272 / 273** | 16.9% | 1,877 |
-| Cena `.pkg` animada de 2 camadas | 4.2 / 5.1% | 163 | 1.4 / 1.6% | 149 |
-| Cena `.pkg` estática de 2 camadas | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
+| Cena `.pkg` animada de 2 camadas | 2.7 / 2.7% | 157 | 1.4 / 1.6% | 149 |
+| Cena `.pkg` estática de 2 camadas | 0.4 / 0.6% | 147 | 0.0 / 0.3% | 145 |
 
 - Duas execuções de cada. A linha de vídeo do frame-rust usa o `libmpv-2.dll` que vem com ele (libmpv 2.7), backend `gpu-next-zero-copy`, decodificação por hardware nas três saídas: 16.9 % e 1877 MB privados, contra 12.0-12.4 % e 272-273 MB aqui.
 - Ambos estacionam uma cena estática após o primeiro quadro: uma pintura, GPU ociosa, conjunto de trabalho cortado e nada até que algo mude. frame-tools aguarda eventos; este motor acorda duas vezes por segundo para olhar.
@@ -182,8 +182,8 @@ Mesmas cenas, trabalhando em memória privada (30 fps, 3 saídas):
 
 | Programa | Working set MB | Privada MB |
 |---|---|---|
-| Motor RustyWallpaper, `.pkg` animada | 112 | 163 |
-| Motor RustyWallpaper, `.pkg` estática | 11 / 13 | 156 |
+| Motor RustyWallpaper, `.pkg` animada | 19 / 20 | 157 |
+| Motor RustyWallpaper, `.pkg` estática | 4.6 | 147 |
 | frame-rust 2.3.3 `frame-tools run-scene`, `.pkg` animada | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`, `.pkg` estática | 2 / 4 | 145 |
 

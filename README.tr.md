@@ -164,13 +164,13 @@
 <a id="benchmarks"></a>
 ## Ölçümler
 
-Bu makinede 2026-12-23'te ölçülmüştür: **i7-7700K, GTX 1080, 16 GB RAM, 5040×1920 boyutunda üç ekran**. Her çalışma 10 saniyelik bir numuneden önce tamamlandı. CPU bir çekirdeğin payıdır; bellek özel baytlardır.
+Bu makinede 2026-12-25'te ölçülmüştür: **i7-7700K, GTX 1080, 16 GB RAM, 5040×1920 boyutunda üç ekran**. Her çalışma 10 saniyelik bir numuneden önce tamamlandı. CPU bir çekirdeğin payıdır; bellek özel baytlardır.
 
 | İş yükü, üç çıktı | RustyWallpaper CPU | RustyWallpaper özel MB | frame-rust 2.3.3 CPU | frame-rust özel MB |
 |---|--:|--:|--:|--:|
 | 4K video | **12.0 / 12.4%** | **272 / 273** | 16.9% | 1,877 |
-| Animasyonlu 2 katmanlı `.pkg` sahnesi | 4.2 / 5.1% | 163 | 1.4 / 1.6% | 149 |
-| Statik 2 katmanlı `.pkg` sahnesi | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
+| Animasyonlu 2 katmanlı `.pkg` sahnesi | 2.7 / 2.7% | 157 | 1.4 / 1.6% | 149 |
+| Statik 2 katmanlı `.pkg` sahnesi | 0.4 / 0.6% | 147 | 0.0 / 0.3% | 145 |
 
 - Her biri iki çalışma. frame-rust'ın video satırı kendi getirdiği `libmpv-2.dll` (libmpv 2.7), `gpu-next-zero-copy` arka ucu ve üç çıkışta da donanımsal çözme ile: %16.9 ve 1877 MB özel bellek; burada %12.0-12.4 ve 272-273 MB.
 - Her ikisi de ilk kareden sonra sabit bir sahneyi park eder: bir boya, GPU boşta, çalışma seti kırpılır, ardından bir şeyler değişene kadar hiçbir şey yapılmaz. frame-tools olayları bekler; Bu motor bakmak için saniyede iki kez uyanıyor.
@@ -182,8 +182,8 @@ Aynı sahneler, özel belleğe karşı çalışma seti (30 fps, 3 çıkış):
 
 | Program | Çalışma kümesi MB | Özel MB |
 |---|---|---|
-| RustyWallpaper motoru, hareketli `.pkg` | 112 | 163 |
-| RustyWallpaper motoru, sabit `.pkg` | 11 / 13 | 156 |
+| RustyWallpaper motoru, hareketli `.pkg` | 19 / 20 | 157 |
+| RustyWallpaper motoru, sabit `.pkg` | 4.6 | 147 |
 | frame-rust 2.3.3 `frame-tools run-scene`, hareketli `.pkg` | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`, sabit `.pkg` | 2 / 4 | 145 |
 
