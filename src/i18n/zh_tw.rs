@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 834] = [
+pub static TEXT: [&str; 835] = [
     " （基本的）",
     " · 主螢幕",
     " · 生效中",
@@ -812,6 +812,7 @@ pub static TEXT: [&str; 834] = [
     "{name} 有自己的佈局。對常規的編輯不會影響它。",
     "{name} 還沒有更輕的副本。副本較小，可以在其位置上播放；原始文件從未改變。",
     "{name} 播放其較輕的副本（{codec}、{width}）。",
+    "未新增 {name}：另一個著色器使用了不同的 {helper}",
     "{name} · 拖曳到螢幕上，或按一下選取它",
     "{name} · {id}",
     "{name} · {subtitle}",

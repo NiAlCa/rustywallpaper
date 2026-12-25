@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 834] = [
+pub static TEXT: [&str; 835] = [
     " (birincil)",
     " · Birincil",
     " · etkin",
@@ -812,6 +812,7 @@ pub static TEXT: [&str; 834] = [
     "{name} kendi yerleşimine sahip. Genel'deki düzenlemeler onu etkilemez.",
     "{name} için henüz hafif kopya yok. Kopya daha küçüktür ve onun yerine oynar; özgün dosya asla değişmez.",
     "{name} hafif kopyasını oynatıyor ({codec}, {width}).",
+    "{name} eklenmedi: başka bir shader farklı bir {helper} kullanıyor",
     "{name} · bir ekrana sürükle ya da seçmek için tıkla",
     "{name} · {id}",
     "{name} · {subtitle}",

@@ -34,6 +34,78 @@ pub fn is_shader(path: &Path) -> bool {
         .is_some_and(|e| SHADER_EXTS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
+/// The helper files a shader needs: the ones its `#iChannel0 "file://water.glsl"` lines name, and
+/// theirs. They belong in the same folder; the engine refuses any other place.
+pub fn shader_helpers(shader: &Path) -> Vec<PathBuf> {
+    let mut found = vec![shader.to_path_buf()];
+    let mut next = 0;
+    while next < found.len() {
+        let bytes = std::fs::read(&found[next]).unwrap_or_default();
+        for line in String::from_utf8_lossy(&bytes).lines() {
+            let Some(rest) = line.trim_start().strip_prefix("#iChannel") else { continue };
+            let Some(name) = rest.split('"').nth(1) else { continue };
+            let name = name.strip_prefix("file://").unwrap_or(name);
+            let name = name.strip_prefix("./").unwrap_or(name);
+            let helper = shader.with_file_name(name);
+            if !name.contains(['/', '\\', ':'])
+                && is_shader(&helper)
+                && helper.is_file()
+                && !found.iter().any(|known| same_name(known, &helper))
+            {
+                found.push(helper);
+            }
+        }
+        next += 1;
+    }
+    found.split_off(1)
+}
+
+fn same_name(a: &Path, b: &Path) -> bool {
+    a.file_name().unwrap_or_default().eq_ignore_ascii_case(b.file_name().unwrap_or_default())
+}
+
+/// Whether `file` is in the list. Windows does not tell upper from lower case, so neither does this.
+pub fn is_listed(files: &[PathBuf], file: &Path) -> bool {
+    files.iter().any(|known| known.as_os_str().eq_ignore_ascii_case(file))
+}
+
+/// Leaves out shaders that only help another shader in the list.
+pub fn without_helpers(files: &mut Vec<PathBuf>) {
+    let helpers: Vec<PathBuf> =
+        files.iter().filter(|file| is_shader(file)).flat_map(|file| shader_helpers(file)).collect();
+    files.retain(|file| !is_listed(&helpers, file));
+}
+
+/// Copies the helper files of `shader` into the library folder `dest`. When another shader there
+/// uses a different file of the same name, nothing is copied and that name is the error.
+pub fn copy_helpers(shader: &Path, dest: &Path) -> Result<(), String> {
+    let helpers = shader_helpers(shader);
+    let differs = |helper: &Path| {
+        let there = std::fs::read(dest.join(helper.file_name().unwrap_or_default()));
+        there.is_ok_and(|there| std::fs::read(helper).ok() != Some(there))
+    };
+    let changed: Vec<&PathBuf> = helpers.iter().filter(|helper| differs(helper)).collect();
+    if !changed.is_empty() {
+        let entries = std::fs::read_dir(dest).into_iter().flatten().flatten();
+        let mut others: Vec<PathBuf> = entries.map(|e| e.path()).filter(|p| is_shader(p)).collect();
+        without_helpers(&mut others);
+        for other in others.iter().filter(|other| !same_name(other, shader)) {
+            for used in shader_helpers(other) {
+                if changed.iter().any(|helper| same_name(helper, &used)) {
+                    return Err(used.file_name().unwrap_or_default().to_string_lossy().into_owned());
+                }
+            }
+        }
+    }
+    for helper in &helpers {
+        let target = dest.join(helper.file_name().unwrap_or_default());
+        if !helper.as_os_str().eq_ignore_ascii_case(&target) {
+            std::fs::copy(helper, target).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
 /// What the engine calls this file: "video", "image", "gif", "web" or "scene".
 pub fn media_kind(path: &Path) -> &'static str {
     crate::media_jobs::media_kind_for_path(path)
@@ -157,6 +229,7 @@ fn scan_library_inner(sync: bool) -> Vec<PathBuf> {
                 .collect()
         })
         .unwrap_or_default();
+    without_helpers(&mut videos);
     videos.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
     if sync {
         sync_library_json(&videos);
@@ -1975,6 +2048,16 @@ pub fn web_preview_image(dir: &Path) -> Option<PathBuf> {
     images.into_iter().next()
 }
 
+/// Whether the picture of a shader has to be drawn (again): it is missing, or older than the
+/// shader, one of its helpers or the engine. A newer engine may show what an older one could not.
+pub fn shader_poster_is_old(shader: &Path) -> bool {
+    let modified = |path: &Path| path.metadata().and_then(|m| m.modified()).ok();
+    let drawn = modified(&poster_path(shader));
+    drawn < modified(shader)
+        || crate::engine::engine_path().is_some_and(|engine| drawn < modified(&engine))
+        || shader_helpers(shader).iter().any(|helper| drawn < modified(helper))
+}
+
 pub fn poster_for(video: &Path) -> Result<String, String> {
     if matches!(media_kind(video), "web" | "scene") {
         if !video.exists() {
@@ -1989,12 +2072,8 @@ pub fn poster_for(video: &Path) -> Result<String, String> {
         let dir = dir().join("posters");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let poster = poster_path(video);
-        let modified = |path: &Path| path.metadata().and_then(|m| m.modified()).ok();
-        let stale = poster
-            .metadata()
-            .map(|m| m.len() == 0)
-            .unwrap_or(true)
-            || (is_shader(video) && modified(&poster) < modified(video));
+        let stale = poster.metadata().map(|m| m.len() == 0).unwrap_or(true)
+            || (is_shader(video) && shader_poster_is_old(video));
         // A shader that does not work gets the globe; applying it says what is wrong.
         if stale && !(is_shader(video) && crate::engine::shader_preview(video, &poster)) {
             write_web_poster(&poster)?;
@@ -2122,6 +2201,40 @@ mod settings_tests {
         assert_eq!(out.chars().count(), 24);
         assert_eq!(middle_truncate("short.mp4", 24), "short.mp4");
         assert_eq!(middle_truncate("x.mp4", 4), "x.mp4");
+    }
+
+    #[test]
+    fn shader_helpers_stay_with_their_shader() {
+        let root = std::env::temp_dir().join(format!("rw-helpers-{}", std::process::id()));
+        let (from, library) = (root.join("from"), root.join("library"));
+        let write = |folder: &Path, name: &str, text: &str| {
+            std::fs::create_dir_all(folder).unwrap();
+            std::fs::write(folder.join(name), text).unwrap();
+            folder.join(name)
+        };
+        let main = write(&from, "Rain.glsl", "#iChannel0 \"file://Water.glsl\"\n#iChannel1 \"audio\"");
+        let water = write(&from, "water.glsl", "#iChannel0 \"self\"\n#iChannel1 \"file://./b.frag\"");
+        let b = write(&from, "b.frag", "#iChannel0 \"file://water.glsl\"\n#iChannel1 \"file://../c.glsl\"");
+        let plain = write(&from, "plain.glsl", "// nothing");
+        assert_eq!(shader_helpers(&main).len(), 2);
+        let mut files = vec![b, main.clone(), plain.clone(), water];
+        without_helpers(&mut files);
+        assert_eq!(files, [main.clone(), plain]);
+
+        std::fs::create_dir_all(&library).unwrap();
+        assert_eq!(copy_helpers(&main, &library), Ok(()));
+        assert!(library.join("water.glsl").is_file() && library.join("b.frag").is_file());
+        // A new version of the same shader may replace its helpers.
+        write(&library, "Rain.glsl", "#iChannel0 \"file://water.glsl\"");
+        write(&from, "water.glsl", "// newer");
+        assert_eq!(copy_helpers(&main, &library), Ok(()));
+        // Another shader may not.
+        let other = root.join("other");
+        write(&other, "water.glsl", "// something else");
+        let snow = write(&other, "Snow.glsl", "#iChannel0 \"file://water.glsl\"");
+        assert_eq!(copy_helpers(&snow, &library), Err("water.glsl".into()));
+        assert_eq!(std::fs::read_to_string(library.join("water.glsl")).unwrap(), "// newer");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

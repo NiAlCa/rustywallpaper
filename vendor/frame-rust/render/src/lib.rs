@@ -10,6 +10,7 @@ pub mod live2d;
 pub mod particles;
 pub mod puppet;
 pub mod scene_renderer;
+mod shader_source;
 pub mod shader_wallpaper;
 pub mod text;
 pub mod texture;

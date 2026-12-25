@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 834] = [
+pub static TEXT: [&str; 835] = [
     " (principal)",
     " · Principal",
     " · activo",
@@ -812,6 +812,7 @@ pub static TEXT: [&str; 834] = [
     "{name} tiene su propio diseño. Los cambios en General no le afectan.",
     "{name} aún no tiene copia ligera. Una copia es más pequeña y se reproduce en su lugar; el archivo original nunca se modifica.",
     "{name} reproduce su copia ligera ({codec}, {width}).",
+    "{name} no se añadió: otro shader usa un {helper} distinto",
     "{name} · arrastra a una pantalla o haz clic para elegirlo",
     "{name} · {id}",
     "{name} · {subtitle}",

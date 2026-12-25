@@ -21,7 +21,7 @@ mod ml;
 mod gu;
 
 /// The English strings, sorted so `t` can binary-search them.
-static KEYS: [&str; 834] = [
+static KEYS: [&str; 835] = [
     " (primary)",
     " · Primary",
     " · live",
@@ -833,6 +833,7 @@ static KEYS: [&str; 834] = [
     "{name} has its own layout. Edits to General don't affect it.",
     "{name} has no lighter copy yet. A copy is smaller and plays in its place; the original file is never changed.",
     "{name} plays its lighter copy ({codec}, {width}).",
+    "{name} was not added: another shader uses a different {helper}",
     "{name} · drag onto a display, or click to pick it",
     "{name} · {id}",
     "{name} · {subtitle}",

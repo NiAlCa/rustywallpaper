@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 834] = [
+pub static TEXT: [&str; 835] = [
     " （主要な）",
     " ・ 主要な",
     " ・有効",
@@ -812,6 +812,7 @@ pub static TEXT: [&str; 834] = [
     "{name} には独自のレイアウトがあります。一般への編集は影響しません。",
     "{name} にはまだ軽量コピーがありません。コピーはより小さく、その場所で再生されます。元のファイルは決して変更されません。",
     "{name} は、その軽量コピー ({codec}、{width}) を再生します。",
+    "{name} は追加されませんでした: 別のシェーダーが異なる {helper} を使用しています",
     "{name} · ディスプレイ上にドラッグするか、クリックして選択します",
     "{name} · {id}",
     "{name} · {subtitle}",

@@ -50,7 +50,7 @@ from the workspace-inheriting form to explicit `version`/`edition = "2024"`/
   `render_scene_frame`), `assets.rs` (`SceneAssetSource::open`),
   `we_shader.rs` (Wallpaper Engine GLSL → WGSL through naga), particles,
   puppet, live2d, text, timeline, video textures. Local addition:
-  `shader_wallpaper.rs` (Shadertoy-style shader files), shown through
+  `shader_wallpaper.rs` and `shader_source.rs` (Shadertoy-style shader files), shown through
   `SceneMonitorSurface::render_shader_frame`.
 
 The workspace root lists all six crates as members;

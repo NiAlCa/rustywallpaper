@@ -97,6 +97,13 @@ impl Painter {
             Self::Shader(shader) => shader.uses_mouse(),
         }
     }
+
+    fn uses_audio(&self) -> bool {
+        match self {
+            Self::Scene(scene) => scene.uses_audio(),
+            Self::Shader(shader) => shader.uses_sound(),
+        }
+    }
 }
 
 fn scenes(painters: &[Painter]) -> impl Iterator<Item = &SceneRenderer> {
@@ -328,7 +335,7 @@ impl SceneSession {
         }
         let volume = (config.settings.audio.volume as f32 / 100.0).clamp(0.0, 1.0);
         let muted = config.settings.audio.muted;
-        let uses_audio = scenes(&renderers).any(SceneRenderer::uses_audio);
+        let uses_audio = renderers.iter().any(Painter::uses_audio);
         let uses_media = scenes(&renderers).any(SceneRenderer::uses_media);
         let mut sound = None;
         for specs in sound_specs(&mut renderers) {
@@ -458,7 +465,7 @@ impl SceneSession {
             ));
         }
         self.sound = sound;
-        if self.audio.is_none() && scenes(&self.renderers).any(SceneRenderer::uses_audio) {
+        if self.audio.is_none() && self.renderers.iter().any(Painter::uses_audio) {
             self.audio = Some(WasapiLoopbackCapture::start());
         }
         if self.media.is_none() && scenes(&self.renderers).any(SceneRenderer::uses_media) {
@@ -605,8 +612,14 @@ impl SceneSession {
         self.elapsed += dt;
         if let Some(audio) = &self.audio {
             let snapshot = audio.snapshot();
-            for renderer in scenes(&self.renderers) {
-                renderer.set_audio_spectrum(snapshot);
+            for renderer in &self.renderers {
+                match renderer {
+                    Painter::Scene(scene) => scene.set_audio_spectrum(snapshot),
+                    Painter::Shader(shader) if shader.uses_sound() => {
+                        shader.set_sound(&self.gpu, &snapshot);
+                    }
+                    Painter::Shader(_) => {}
+                }
             }
         }
         if let Some(media) = &self.media {

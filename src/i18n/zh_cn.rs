@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 834] = [
+pub static TEXT: [&str; 835] = [
     " （基本的）",
     " · 主显示器",
     " · 生效中",
@@ -812,6 +812,7 @@ pub static TEXT: [&str; 834] = [
     "{name} 有自己的布局。对常规的编辑不会影响它。",
     "{name} 还没有更轻的副本。副本较小，可以在其位置上播放；原始文件从未改变。",
     "{name} 播放其较轻的副本（{codec}、{width}）。",
+    "未添加 {name}：另一个着色器使用了不同的 {helper}",
     "{name} · 拖到显示器上，或单击选取它",
     "{name} · {id}",
     "{name} · {subtitle}",
