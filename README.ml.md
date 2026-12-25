@@ -46,8 +46,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
 </p>
 
 <p align="center">
@@ -68,11 +68,11 @@
 
 > **ആവശ്യങ്ങൾ:** Windows 10 (പതിപ്പ് 2004 അല്ലെങ്കിൽ പുതിയത്) അല്ലെങ്കിൽ Windows 11, x64, കൂടാതെ ഒരു Direct3D 11 GPU. വെബ് വാൾപേപ്പറുകൾ WebView2 ഉപയോഗിക്കുന്നു.
 
-[v0.5.2 റിലീസ്](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2) നിന്ന് ഡൗൺലോഡ് ചെയ്യുക:
+[v0.5.3 റിലീസ്](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.3) നിന്ന് ഡൗൺലോഡ് ചെയ്യുക:
 
-| [ഇൻസ്റ്റാളർ](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip) |
+| [ഇൻസ്റ്റാളർ](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-x64.zip) |
 |---|---|
-| `rustywallpaper-0.5.2-setup-x64.exe` | `rustywallpaper-0.5.2-x64.zip` |
+| `rustywallpaper-0.5.3-setup-x64.exe` | `rustywallpaper-0.5.3-x64.zip` |
 | ഓരോ ഉപയോക്താവിനും `%LOCALAPPDATA%\Programs\RustyWallpaper`-ലേക്ക് ഇൻസ്റ്റാൾ ചെയ്യുക, ആരംഭ മെനു കുറുക്കുവഴി, ഓപ്ഷണൽ ഡെസ്ക്ടോപ്പ് ഐക്കൺ, ഒരു അൺഇൻസ്റ്റാൾ എൻട്രി. അഡ്മിനിസ്ട്രേറ്റർ അവകാശങ്ങളില്ല. | എവിടെയും അൺസിപ്പ് ചെയ്‌ത് `rustywallpaper.exe` പ്രവർത്തിപ്പിക്കുക. `rustywallpaper.exe`, `rustywallpaper-engine.exe` എന്നിവ ഒരുമിച്ച് സൂക്ഷിക്കുക; സ്റ്റുഡിയോ എഞ്ചിൻ തന്നെ ആരംഭിക്കുന്നു. |
 
 > `%LOCALAPPDATA%\RustyWallpaper`-ലെ നിങ്ങളുടെ ലൈബ്രറിയും ക്രമീകരണങ്ങളും അൺഇൻസ്റ്റാളിനെ അതിജീവിക്കും. ബൈനറികൾ കോഡ്-സൈൻ ചെയ്തിട്ടില്ല, അതിനാൽ SmartScreen ഒരിക്കൽ ചോദിച്ചേക്കാം.
@@ -139,6 +139,13 @@
 ** ഡയഗ്നോസ്റ്റിക്സ്.** `studio.log`, `crash.log`, `glass.log` എന്നിവ `%LOCALAPPDATA%\RustyWallpaper`-ൽ ഇരിക്കുന്നു; മുൻഗണനകൾക്ക് **ഓപ്പൺ ലോഗ് ഫോൾഡർ** ഉണ്ട്, കൂടാതെ ശേഖരത്തിൽ ബഗ്, ഫീച്ചർ ഇഷ്യൂ ഫോമുകൾ ഉണ്ട്.
 
 </details>
+
+### 0.5.3-ൽ പുതിയത്
+
+- Preferences-ന് RustyFiles ശൈലിയിൽ ഒരു കാറ്റഗറി റെയിൽ ഉണ്ട്: രൂപഭാവം, Playback, Desktop, Automation, വിപുലമായ ക്രമീകരണങ്ങൾ, About, ഓരോന്നിനും പേജുകളും കാർഡുകളും. റെയിലിലെ തിരയൽ ബോക്‌സ് അതിൻ്റെ പേരോ വിവരണമോ ഉപയോഗിച്ച് ഒരു ക്രമീകരണം കണ്ടെത്തി കാർഡിലേക്ക് കുതിക്കുന്നു.
+- Performance നമ്പറുകളും ചാർട്ടുകളും തത്സമയ ചെലവും മാത്രം കാണിക്കുന്നു. പ്ലേബാക്ക് ഡയലുകൾ Preferences > Playback > ഫ്രെയിം റേറ്റ്, വലിപ്പം, മെമ്മറി എന്നിവയിലേക്കും എപ്പോൾ-താൽക്കാലികമായി നിർത്തേണ്ട നിയമങ്ങൾ Preferences > താൽക്കാലികമായി നിർത്തലിലേക്കും മാറ്റി.
+- Displays പേജ് അതിൻ്റെ താഴ്ന്ന നിയന്ത്രണങ്ങളിലേക്ക് വീണ്ടും സ്ക്രോൾ ചെയ്യുന്നു.
+- ഒരു ഡിസ്‌പ്ലേയിലേക്ക് ഒരു വാൾപേപ്പർ വലിച്ചിടുന്നത് പോയിൻ്ററിന് കീഴിലുള്ള ഡിസ്‌പ്ലേയെ ഹൈലൈറ്റ് ചെയ്യുന്നു, കൂടാതെ മുമ്പൊരിക്കലും കാണിക്കാത്ത വാൾപേപ്പർ ആദ്യ ഡ്രോപ്പിൽ ബാധകമാണ്.
 
 ### 0.5.2-ൽ പുതിയത്
 
@@ -275,7 +282,7 @@ gpui-kit വഴി GPUI ഉപയോഗിച്ച് വരച്ച Rust പ�
 
 ## നില
 
-0.5.2 ആണ് നിലവിലെ റിലീസ്. Windows 11 x64-ൽ നിർമ്മിച്ച് പരീക്ഷിച്ചു; Windows 10-ൽ സ്റ്റുഡിയോ ഒരു സോളിഡ് വിൻഡോയിലേക്ക് മടങ്ങുന്നു, Windows 10 ഹാർഡ്‌വെയറിൽ ഇതുവരെ പ്രവർത്തിച്ചിട്ടില്ല. ബഗ് റിപ്പോർട്ടുകളും പുൾ അഭ്യർത്ഥനകളും സ്വാഗതം ചെയ്യുന്നു.
+0.5.3 ആണ് നിലവിലെ റിലീസ്. Windows 11 x64-ൽ നിർമ്മിച്ച് പരീക്ഷിച്ചു; Windows 10-ൽ സ്റ്റുഡിയോ ഒരു സോളിഡ് വിൻഡോയിലേക്ക് മടങ്ങുന്നു, Windows 10 ഹാർഡ്‌വെയറിൽ ഇതുവരെ പ്രവർത്തിച്ചിട്ടില്ല. ബഗ് റിപ്പോർട്ടുകളും പുൾ അഭ്യർത്ഥനകളും സ്വാഗതം ചെയ്യുന്നു.
 
 <a id="build"></a>
 ## നിർമ്മാണം
@@ -284,7 +291,7 @@ gpui-kit വഴി GPUI ഉപയോഗിച്ച് വരച്ച Rust പ�
 cargo build --release
 ```
 
-`rustywallpaper.exe` (സ്റ്റുഡിയോ, റൂട്ട് പാക്കേജ്), `rustywallpaper-engine.exe` (`litewall-runtime`) എന്നിവ ഉണ്ടാകും. `python tools/make_installer.py --version 0.5.2` ഈ രണ്ട് ബൈനറികളിൽ നിന്ന് സെറ്റപ്പ് exe ഉണ്ടാക്കുന്നു (Inno Setup 6 വേണം); `python tools/package_addon.py` zip ഉണ്ടാക്കുന്നു. `--selector`, `--resident`, `--export-setup`, `--import-setup` എന്നിവ സ്റ്റുഡിയോയുടെ ഫ്ലാഗുകളാണ്; `rustywallpaper-engine.exe --status` നിർമ്മാണവും നിലയും അച്ചടിക്കുന്നു, `--help` എൻജിന്റെ കമാൻഡുകൾ കാണിക്കുന്നു.
+`rustywallpaper.exe` (സ്റ്റുഡിയോ, റൂട്ട് പാക്കേജ്), `rustywallpaper-engine.exe` (`litewall-runtime`) എന്നിവ ഉണ്ടാകും. `python tools/make_installer.py --version 0.5.3` ഈ രണ്ട് ബൈനറികളിൽ നിന്ന് സെറ്റപ്പ് exe ഉണ്ടാക്കുന്നു (Inno Setup 6 വേണം); `python tools/package_addon.py` zip ഉണ്ടാക്കുന്നു. `--selector`, `--resident`, `--export-setup`, `--import-setup` എന്നിവ സ്റ്റുഡിയോയുടെ ഫ്ലാഗുകളാണ്; `rustywallpaper-engine.exe --status` നിർമ്മാണവും നിലയും അച്ചടിക്കുന്നു, `--help` എൻജിന്റെ കമാൻഡുകൾ കാണിക്കുന്നു.
 
 ## കമ്മ്യൂണിറ്റി
 

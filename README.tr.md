@@ -46,8 +46,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
 </p>
 
 <p align="center">
@@ -68,11 +68,11 @@
 
 > **Gerekenler:** Windows 10 (sürüm 2004 veya daha yenisi) veya Windows 11, x64 ve Direct3D 11 GPU. Web duvar kağıtları WebView2 kullanır.
 
-[V0.5.2 sürümünden](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2) indirin:
+[V0.5.3 sürümünden](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.3) indirin:
 
-| [Kurulum dosyası](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip) |
+| [Kurulum dosyası](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-x64.zip) |
 |---|---|
-| `rustywallpaper-0.5.2-setup-x64.exe` | `rustywallpaper-0.5.2-x64.zip` |
+| `rustywallpaper-0.5.3-setup-x64.exe` | `rustywallpaper-0.5.3-x64.zip` |
 | `%LOCALAPPDATA%\Programs\RustyWallpaper`'ye kullanıcı başına kurulum, Başlat menüsü kısayolu, isteğe bağlı masaüstü simgesi ve kaldırma girişi. Yönetici hakları yok. | `rustywallpaper.exe`'yi herhangi bir yerde açın ve çalıştırın. `rustywallpaper.exe` ve `rustywallpaper-engine.exe`'yi bir arada tutun; stüdyo motoru kendisi başlatır. |
 
 > `%LOCALAPPDATA%\RustyWallpaper`'deki kitaplığınız ve ayarlarınız kaldırma işlemine rağmen hayatta kalır. İkili dosyalar kod imzalı olmadığından SmartScreen bir kez sorabilir.
@@ -139,6 +139,13 @@
 **Tanılama.** `studio.log`, `crash.log` ve `glass.log`, `%LOCALAPPDATA%\RustyWallpaper`'de bulunur; Tercihler **Açık günlük klasörü** içerir ve depoda hata ve özellik sorunu formları bulunur.
 
 </details>
+
+### 0.5.3'teki yenilikler
+
+- Preferences, RustyFiles tarzında bir kategori rayına sahiptir: Görünüm, Playback, Desktop, Automation, Gelişmiş ayarlar ve About, her biri sayfa ve kart içerir. Raydaki arama kutusu, adına veya açıklamasına göre bir ayarı bulur ve karta atlar.
+- Performance yalnızca sayıları, grafikleri ve canlı maliyeti gösterir. Oynatma kadranları Preferences > Playback > Kare hızı, boyut ve bellek seçeneğine ve ne zaman duraklatılacağı kuralları Preferences > Duraklat seçeneğine taşındı.
+- Displays sayfası tekrar alt kontrollere kaydırılır.
+- Bir duvar kağıdını ekrana sürüklemek, işaretçinin altındaki ekranı vurgular ve daha önce hiç gösterilmeyen bir duvar kağıdı ilk düşüşte uygulanır.
 
 ### 0.5.2'deki yenilikler
 
@@ -275,7 +282,7 @@ Karşılaştırmalar yukarıda adı geçen bir makinede ölçülen çalışmalar
 
 ## Durum
 
-0.5.2 mevcut sürümdür. Windows 11 x64 üzerinde oluşturulmuş ve test edilmiştir; Windows 10'de stüdyo sağlam bir pencereye geri döner ve henüz Windows 10 donanımında çalıştırılmamıştır. Hata raporları ve çekme istekleri memnuniyetle karşılanır.
+0.5.3 mevcut sürümdür. Windows 11 x64 üzerinde oluşturulmuş ve test edilmiştir; Windows 10'de stüdyo sağlam bir pencereye geri döner ve henüz Windows 10 donanımında çalıştırılmamıştır. Hata raporları ve çekme istekleri memnuniyetle karşılanır.
 
 <a id="build"></a>
 ## Derleme
@@ -284,7 +291,7 @@ Karşılaştırmalar yukarıda adı geçen bir makinede ölçülen çalışmalar
 cargo build --release
 ```
 
-`rustywallpaper.exe` (stüdyo, kök paket) ve `rustywallpaper-engine.exe` (`litewall-runtime`) üretilir. `python tools/make_installer.py --version 0.5.2` bu iki dosyadan kurulum exe'sini oluşturur (Inno Setup 6 gerekir); `python tools/package_addon.py` zip dosyasını oluşturur. `--selector`, `--resident`, `--export-setup` ve `--import-setup` stüdyonun bayraklarıdır; `rustywallpaper-engine.exe --status` derlemeyi ve durumu yazdırır, `--help` moturun komutlarını listeler.
+`rustywallpaper.exe` (stüdyo, kök paket) ve `rustywallpaper-engine.exe` (`litewall-runtime`) üretilir. `python tools/make_installer.py --version 0.5.3` bu iki dosyadan kurulum exe'sini oluşturur (Inno Setup 6 gerekir); `python tools/package_addon.py` zip dosyasını oluşturur. `--selector`, `--resident`, `--export-setup` ve `--import-setup` stüdyonun bayraklarıdır; `rustywallpaper-engine.exe --status` derlemeyi ve durumu yazdırır, `--help` moturun komutlarını listeler.
 
 ## Topluluk
 

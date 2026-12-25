@@ -891,7 +891,7 @@ dependencies = [
 
 [[package]]
 name = "cipher"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
 dependencies = [
@@ -3420,7 +3420,7 @@ dependencies = [
 
 [[package]]
 name = "harfrust"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9da2e5ae821f6e96664977bf974d6d6a2d6682f9ccee23e62ec1d134246845f9"
 dependencies = [
@@ -4313,14 +4313,14 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "litewall-core"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "windows-core 0.62.2",
 ]
 
 [[package]]
 name = "litewall-media"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "litewall-core",
  "litewall-win",
@@ -4330,7 +4330,7 @@ dependencies = [
 
 [[package]]
 name = "litewall-runtime"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "frame-audio",
  "frame-render",
@@ -4346,7 +4346,7 @@ dependencies = [
 
 [[package]]
 name = "litewall-win"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "image",
  "litewall-core",
@@ -6601,7 +6601,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rustywallpaper"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "embed-resource",
  "frame-scene",
@@ -9564,7 +9564,7 @@ dependencies = [
 
 [[package]]
 name = "zbus-lockstep"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6998de05217a084b7578728a9443d04ea4cd80f2a0839b8d78770b76ccd45863"
 dependencies = [
@@ -9574,7 +9574,7 @@ dependencies = [
 
 [[package]]
 name = "zbus-lockstep-macros"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "10da05367f3a7b7553c8cdf8fa91aee6b64afebe32b51c95177957efc47ca3a0"
 dependencies = [

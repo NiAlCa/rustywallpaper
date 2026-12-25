@@ -46,8 +46,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
 </p>
 
 <p align="center">
@@ -68,11 +68,11 @@
 
 > **Требуется** Windows 10 (версия 2004 или новее) или Windows 11, x64 и графический процессор Direct3D 11. Веб-обои используют WebView2.
 
-Загрузите из [выпуска v0.5.2](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2):
+Загрузите из [выпуска v0.5.3](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.3):
 
-| [Установщик](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip) |
+| [Установщик](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.3/rustywallpaper-0.5.3-x64.zip) |
 |---|---|
-| `rustywallpaper-0.5.2-setup-x64.exe` | `rustywallpaper-0.5.2-x64.zip` |
+| `rustywallpaper-0.5.3-setup-x64.exe` | `rustywallpaper-0.5.3-x64.zip` |
 | Индивидуальная установка на `%LOCALAPPDATA%\Programs\RustyWallpaper`, ярлык меню «Пуск», дополнительный значок на рабочем столе и запись для удаления. Никаких прав администратора. | Разархивируйте куда угодно и запустите `rustywallpaper.exe`. Держите `rustywallpaper.exe` и `rustywallpaper-engine.exe` вместе; студия запускает движок сама. |
 
 > Ваша библиотека и настройки в `%LOCALAPPDATA%\RustyWallpaper` сохраняются после удаления. Двоичные файлы не имеют кодовой подписи, поэтому SmartScreen может один раз спросить.
@@ -139,6 +139,13 @@
 **Диагностика.** `studio.log`, `crash.log` и `glass.log` находятся в `%LOCALAPPDATA%\RustyWallpaper`; В настройках есть **Открыть папку журнала**, а в репозитории есть формы ошибок и проблем с функциями.
 
 </details>
+
+### Новое в версии 0.5.3
+
+- Preferences имеет панель категорий в стиле RustyFiles: Внешний вид, Playback, Desktop, Automation, Расширенные настройки и About, каждая со страницами и карточками. Поле поиска в рельсе находит настройку по ее названию или описанию и переходит к карточке.
+- Performance показывает только цифры, графики и реальную стоимость. Диски воспроизведения переместились в Preferences > Playback > Частота кадров, размер и память, а правила установки паузы - в Preferences > Пауза.
+- Страница Displays снова прокручивается до нижних элементов управления.
+- При перетаскивании обоев на дисплей дисплей под указателем выделяется, а обои, никогда ранее не отображавшиеся, применяются при первом падении.
 
 ### Новое в версии 0.5.2
 
@@ -275,7 +282,7 @@
 
 ## Статус
 
-0.5.2 - текущая версия. Создан и протестирован на Windows 11 x64; на Windows 10 студия возвращается к сплошному окну и еще не запускалась на оборудовании Windows 10. Сообщения об ошибках и запросы на включение приветствуются.
+0.5.3 - текущая версия. Создан и протестирован на Windows 11 x64; на Windows 10 студия возвращается к сплошному окну и еще не запускалась на оборудовании Windows 10. Сообщения об ошибках и запросы на включение приветствуются.
 
 <a id="build"></a>
 ## Сборка
@@ -284,7 +291,7 @@
 cargo build --release
 ```
 
-Получаются `rustywallpaper.exe` (студия, корневой пакет) и `rustywallpaper-engine.exe` (`litewall-runtime`). `python tools/make_installer.py --version 0.5.2` собирает установщик из этих двух файлов (нужен Inno Setup 6); `python tools/package_addon.py` собирает zip. Параметры студии: `--selector`, `--resident`, `--export-setup` и `--import-setup`; `rustywallpaper-engine.exe --status` печатает сборку и состояние, а `--help` перечисляет команды движка.
+Получаются `rustywallpaper.exe` (студия, корневой пакет) и `rustywallpaper-engine.exe` (`litewall-runtime`). `python tools/make_installer.py --version 0.5.3` собирает установщик из этих двух файлов (нужен Inno Setup 6); `python tools/package_addon.py` собирает zip. Параметры студии: `--selector`, `--resident`, `--export-setup` и `--import-setup`; `rustywallpaper-engine.exe --status` печатает сборку и состояние, а `--help` перечисляет команды движка.
 
 ## Сообщество
 
