@@ -928,21 +928,24 @@ impl Controller {
             {
                 deadline = Some(deadline.map_or(wgt_due, |value| value.min(wgt_due)));
             }
-            for target in &self.targets {
-                if target.dynamic {
-                    if target.certificate.positive {
-                        let due_us = target.certificate.expires_at - RENEWAL_LEAD_US;
-                        let now = now_us();
-                        let due = Instant::now()
-                            + Duration::from_micros(due_us.saturating_sub(now).max(0) as u64);
-                        deadline = Some(deadline.map_or(due, |value| value.min(due)));
-                    }
-                    if target.coalescer.dirty {
-                        let due = Instant::now()
-                            + Duration::from_micros(
-                                target.coalescer.deadline.saturating_sub(now_us()).max(0) as u64,
-                            );
-                        deadline = Some(deadline.map_or(due, |value| value.min(due)));
+            if !self.scene_rest.resting() {
+                for target in &self.targets {
+                    if target.dynamic {
+                        if target.certificate.positive {
+                            let due_us = target.certificate.expires_at - RENEWAL_LEAD_US;
+                            let now = now_us();
+                            let due = Instant::now()
+                                + Duration::from_micros(due_us.saturating_sub(now).max(0) as u64);
+                            deadline = Some(deadline.map_or(due, |value| value.min(due)));
+                        }
+                        if target.coalescer.dirty {
+                            let due = Instant::now()
+                                + Duration::from_micros(
+                                    target.coalescer.deadline.saturating_sub(now_us()).max(0)
+                                        as u64,
+                                );
+                            deadline = Some(deadline.map_or(due, |value| value.min(due)));
+                        }
                     }
                 }
             }

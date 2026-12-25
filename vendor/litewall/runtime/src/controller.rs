@@ -391,6 +391,8 @@ pub(crate) struct Controller {
     /// User-property edits last sent for scene wallpapers; applied to the
     /// renderer on start and on every reload.
     pub(crate) scene_props: BTreeMap<String, serde_json::Value>,
+    /// Coverage rests while a still scene sits parked (see `refresh_scene_coverage_rest`).
+    pub(crate) scene_rest: crate::scene::SceneRest,
     /// User-property edits last sent for web wallpapers; re-applied when a
     /// web session starts so they survive a restart or a wallpaper switch.
     pub(crate) web_props: BTreeMap<String, serde_json::Value>,
@@ -584,6 +586,7 @@ impl Controller {
             scene: None,
             scene_lost_at: None,
             scene_props: BTreeMap::new(),
+            scene_rest: crate::scene::SceneRest::default(),
             web_props: BTreeMap::new(),
             web_audio: litewall_win::widget_providers::StereoSpectrumWorker::new(),
             web_audio_pushed: None,
@@ -1004,15 +1007,15 @@ impl Controller {
     /// last minute. Runs in every state; the governor's own sample is video-only.
     pub(crate) fn sample_cpu_history(&mut self) {
         let now = Instant::now();
-        let cpu = litewall_win::process::current_cpu_100ns();
         let Some((prev_at, prev_cpu)) = self.cpu_hist_prev else {
-            self.cpu_hist_prev = Some((now, cpu));
+            self.cpu_hist_prev = Some((now, litewall_win::process::current_cpu_100ns()));
             return;
         };
         let dt = now.duration_since(prev_at);
         if dt < Duration::from_secs(2) {
             return;
         }
+        let cpu = litewall_win::process::current_cpu_100ns();
         let wall_100ns = (dt.as_nanos() / 100).max(1) as f64;
         let pct = (cpu.saturating_sub(prev_cpu) as f64 / wall_100ns * 100.0) as f32;
         self.cpu_hist_prev = Some((now, cpu));
@@ -2850,8 +2853,42 @@ impl Controller {
         }
     }
 
+    /// True while the runtime's only live wallpaper is a still scene that has parked its
+    /// renderer: a frame already on screen cannot be paused or repainted by other windows.
+    fn scene_coverage_rests(&self) -> bool {
+        self.media.is_none()
+            && self.web.is_none()
+            && self.scene.as_ref().is_some_and(crate::scene::SceneSession::parked)
+    }
+
+    /// Parks the window classifier and its deadlines with a parked still scene. Each paint
+    /// or unpark wakes it for one fresh look before it may rest again.
+    fn refresh_scene_coverage_rest(&mut self) {
+        let parked = self.scene_coverage_rests();
+        let paints = self.scene.as_ref().map_or(0, |scene| scene.paints());
+        let was_resting = self.scene_rest.resting();
+        match self.scene_rest.step(parked, paints) {
+            crate::scene::SceneRestStep::Run => {}
+            crate::scene::SceneRestStep::LookAgain => self.invalidate_all_coverage(),
+            crate::scene::SceneRestStep::Rest if !was_resting => {
+                for target in &mut self.targets {
+                    target.certificate.revoke();
+                    target.coalescer.cancel();
+                }
+            }
+            crate::scene::SceneRestStep::Rest => {}
+        }
+    }
+
     pub(crate) fn service_coverage(&mut self) {
-        if self.shutdown || (self.media.is_none() && self.web.is_none() && self.scene.is_none()) {
+        if self.shutdown {
+            return;
+        }
+        self.refresh_scene_coverage_rest();
+        if self.scene_rest.resting() {
+            return;
+        }
+        if self.media.is_none() && self.web.is_none() && self.scene.is_none() {
             return;
         }
         self.classify_coverage();
@@ -3193,6 +3230,7 @@ impl Controller {
         drop(self.web.take());
         // Scene swapchains and renderers go before the hosts they present to.
         drop(self.scene.take());
+        self.scene_rest.reset();
         self.web_audio.set_enabled(false);
         self.web_audio_pushed = None;
         self.web_media.set_enabled(false);
@@ -3521,6 +3559,7 @@ impl Controller {
                         scene.apply_user_properties(self.scene_props.clone());
                     }
                     self.scene = Some(scene);
+                    self.scene_rest.reset();
                     for target in &mut self.targets {
                         if target.dynamic && target.kind == "scene" {
                             target.ready = true;
@@ -5629,38 +5668,42 @@ impl Controller {
             self.ensure_hosts_attached();
         }
         let mut wake = false;
-        let global = self.global_mask();
-        for index in 0..self.targets.len() {
-            if !self.targets[index].dynamic {
-                continue;
-            }
-            if !self.targets[index].certificate.positive
-                && (global | self.targets[index].local_mask) != 0
-            {
-                continue;
-            }
-            let host = self.targets[index].host.window();
-            let action = self.targets[index].classifier.event_action(
-                event,
-                hwnd,
-                object,
-                child,
-                &self.topology,
-                host,
-            );
-            match action {
-                litewall_core::coverage::EventAction::Revoke => {
-                    self.invalidate_target(
-                        index,
-                        event == litewall_win::event_hooks::EVENT_SYSTEM_MOVESIZEEND,
-                    );
-                    wake = true;
+        // A parked still scene rests the classifier: no window change can pause or
+        // repaint the frame already on screen (see `refresh_scene_coverage_rest`).
+        if !self.scene_rest.resting() {
+            let global = self.global_mask();
+            for index in 0..self.targets.len() {
+                if !self.targets[index].dynamic {
+                    continue;
                 }
-                litewall_core::coverage::EventAction::Discover => {
-                    self.targets[index].coalescer.discover(now_us());
-                    wake = true;
+                if !self.targets[index].certificate.positive
+                    && (global | self.targets[index].local_mask) != 0
+                {
+                    continue;
                 }
-                litewall_core::coverage::EventAction::Ignore => {}
+                let host = self.targets[index].host.window();
+                let action = self.targets[index].classifier.event_action(
+                    event,
+                    hwnd,
+                    object,
+                    child,
+                    &self.topology,
+                    host,
+                );
+                match action {
+                    litewall_core::coverage::EventAction::Revoke => {
+                        self.invalidate_target(
+                            index,
+                            event == litewall_win::event_hooks::EVENT_SYSTEM_MOVESIZEEND,
+                        );
+                        wake = true;
+                    }
+                    litewall_core::coverage::EventAction::Discover => {
+                        self.targets[index].coalescer.discover(now_us());
+                        wake = true;
+                    }
+                    litewall_core::coverage::EventAction::Ignore => {}
+                }
             }
         }
         if wake && !self.coverage_msg_posted {

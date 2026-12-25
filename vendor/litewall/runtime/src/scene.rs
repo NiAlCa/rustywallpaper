@@ -4,6 +4,7 @@
 //! listeners, scene sound layers and user property overrides ride the
 //! frame-rust APIs directly.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::num::NonZeroIsize;
 use std::path::{Path, PathBuf};
@@ -219,12 +220,68 @@ pub(crate) struct SceneSession {
     /// `SceneRenderer::is_strictly_static`) has been painted and the session is now
     /// parked: it presents nothing until something it shows changes.
     still_painted: bool,
+    /// Frames `present()` has advanced. Counts a paint that settles straight
+    /// back into the park so the runtime can refresh coverage once after it.
+    paints: Cell<u64>,
 }
 
 /// How often a parked still scene wakes to look for a change (cursor, settings,
 /// monitor) against the frame period: the same half second frame-tools' runner
 /// waits between events when it parks.
 const STILL_POLL: Duration = Duration::from_millis(500);
+
+/// What the runtime's coverage classifier should do on this pass while a
+/// still scene may be parked. A frame already on screen cannot be paused or
+/// repainted by other windows, so while the scene stays parked the classifier
+/// and its deadlines rest; each paint or unpark earns one fresh look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SceneRestStep {
+    /// The scene is not parked: coverage runs as usual.
+    Run,
+    /// The scene painted or left the park: invalidate and look at the windows once.
+    LookAgain,
+    /// The scene is parked and has not painted: stop the classifier and its deadlines.
+    Rest,
+}
+
+/// Remembers whether coverage is resting with the parked scene and which paint it saw.
+#[derive(Debug, Default)]
+pub(crate) struct SceneRest {
+    resting: bool,
+    paints: u64,
+}
+
+impl SceneRest {
+    pub(crate) fn resting(&self) -> bool {
+        self.resting
+    }
+
+    /// Forgets the parked state (a scene session was dropped or replaced).
+    pub(crate) fn reset(&mut self) {
+        self.resting = false;
+        self.paints = 0;
+    }
+
+    pub(crate) fn step(&mut self, parked: bool, paints: u64) -> SceneRestStep {
+        if !parked {
+            let waking = self.resting;
+            self.resting = false;
+            self.paints = paints;
+            return if waking { SceneRestStep::LookAgain } else { SceneRestStep::Run };
+        }
+        if paints != self.paints {
+            let waking = self.resting;
+            self.paints = paints;
+            self.resting = false;
+            return if waking { SceneRestStep::LookAgain } else { SceneRestStep::Run };
+        }
+        if !self.resting {
+            self.resting = true;
+            return SceneRestStep::Rest;
+        }
+        SceneRestStep::Rest
+    }
+}
 
 /// The frame after the one due at `due` and painted at `now`: one period later, or a period
 /// from `now` when painting fell a whole period behind (a pause, a stall, a parked scene).
@@ -413,6 +470,7 @@ impl SceneSession {
             cursor_over_desktop: false,
             button_down: false,
             still_painted: false,
+            paints: Cell::new(0),
         };
         // Paint the first frame now so the scene is on screen before the next tick.
         session.present();
@@ -449,6 +507,7 @@ impl SceneSession {
     /// show that same frame. Covered monitors stay untouched; a renderer with no visible
     /// monitor does not advance at all.
     fn present(&self) {
+        self.paints.set(self.paints.get().wrapping_add(1));
         let cursor_on = |index: usize| {
             self.cursor
                 .and_then(|(at, x, y)| (at == index).then_some((x, y)))
@@ -573,6 +632,16 @@ impl SceneSession {
             sound.set_master_volume(if muted { 0.0 } else { self.volume });
             sound.set_paused(self.paused || muted);
         }
+    }
+
+    /// The still scene sits parked: nothing is painted until something it shows changes.
+    pub(crate) fn parked(&self) -> bool {
+        self.still_painted && !self.paused
+    }
+
+    /// Frames `present()` has advanced so far (also counts a paint that re-parks).
+    pub(crate) fn paints(&self) -> u64 {
+        self.paints.get()
     }
 
     pub(crate) fn next_frame_due(&self) -> Option<Instant> {
@@ -758,5 +827,28 @@ mod tests {
         assert_eq!(order(&[true, false, true], Some(0), 0), Vec::<usize>::new());
         assert_eq!(order(&[true, false, false], Some(0), 0), vec![2]);
         assert_eq!(order(&[false, false, false], Some(1), 1), vec![1]);
+    }
+
+    #[test]
+    fn coverage_rests_with_a_parked_scene_and_rechecks_on_paint_or_unpark() {
+        let mut rest = SceneRest::default();
+        // Animated scene: coverage runs as usual.
+        assert_eq!(rest.step(false, 4), SceneRestStep::Run);
+        // Parks after a paint: one normal pass, then the classifier rests.
+        assert_eq!(rest.step(true, 5), SceneRestStep::Run);
+        assert_eq!(rest.step(true, 5), SceneRestStep::Rest);
+        assert!(rest.resting());
+        assert_eq!(rest.step(true, 5), SceneRestStep::Rest);
+        // A repaint that re-parks at once earns one look, then rests again.
+        assert_eq!(rest.step(true, 6), SceneRestStep::LookAgain);
+        assert!(!rest.resting());
+        assert_eq!(rest.step(true, 6), SceneRestStep::Rest);
+        // Leaving the park wakes the classifier once too.
+        assert_eq!(rest.step(false, 7), SceneRestStep::LookAgain);
+        assert_eq!(rest.step(false, 7), SceneRestStep::Run);
+        // Resetting (a scene session was dropped) forgets the old paint count.
+        rest.reset();
+        assert_eq!(rest.step(true, 1), SceneRestStep::Run);
+        assert_eq!(rest.step(true, 1), SceneRestStep::Rest);
     }
 }
