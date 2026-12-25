@@ -417,6 +417,15 @@ impl SceneSession {
             self.last_frame = Instant::now();
             // a resume paints again, also for a still scene that was parked
             self.still_painted = false;
+            if paused {
+                // A paused scene should cost only the frame it leaves on screen: hand back
+                // the script heap and the pages the load touched, as frame-tools does on pause.
+                for renderer in &self.renderers {
+                    renderer.run_script_gc();
+                }
+                self.gpu.wait_idle();
+                litewall_win::process::trim_working_set();
+            }
         }
         self.paused = paused;
         if let Some(sound) = &mut self.sound {
