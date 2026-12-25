@@ -41,7 +41,8 @@
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT લાઇસન્સ"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -287,7 +288,7 @@ cargo build --release
 
 ## કમ્યુનિટી
 
-પ્રશ્નો, વિચારો કે બતાવવા લાયક કોઈ વૉલપેપર: [Discord માં આવો](https://discord.gg/wj9ycNgHV6).
+પ્રશ્નો, વિચારો કે બતાવવા લાયક કોઈ વૉલપેપર: [Discord માં આવો](https://discord.gg/tz42eZyNtD).
 
 તમારી જાતને કંઈક બદલવા માંગો છો? [CONTRIBUTING.md](CONTRIBUTING.md) પાસે બિલ્ડ, પરીક્ષણો અને પુલ વિનંતી નિયમો છે. AI કોડિંગ એજન્ટનો ઉપયોગ કરો છો? તેને પહેલા [AGENTS.md](AGENTS.md) પર નિર્દેશ કરો.
 

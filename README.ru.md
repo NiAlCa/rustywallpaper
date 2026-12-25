@@ -41,7 +41,8 @@
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="Лицензия MIT"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -287,7 +288,7 @@ cargo build --release
 
 ## Сообщество
 
-Вопросы, идеи или обои, которые стоит показать: [заходите в Discord](https://discord.gg/wj9ycNgHV6).
+Вопросы, идеи или обои, которые стоит показать: [заходите в Discord](https://discord.gg/tz42eZyNtD).
 
 Хотите что-то изменить сами? [CONTRIBUTING.md](CONTRIBUTING.md) содержит сборку, тесты и правила запроса на включение. Используете агент кодирования AI? Сначала наведите его на [AGENTS.md](AGENTS.md).
 

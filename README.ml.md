@@ -41,7 +41,8 @@
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT ലൈസൻസ്"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -287,7 +288,7 @@ cargo build --release
 
 ## കമ്മ്യൂണിറ്റി
 
-ചോദ്യങ്ങൾ, ആശയങ്ങൾ, അല്ലെങ്കിൽ കാണിക്കാനൊക്കുന്ന ഒരു വാൾപേപ്പർ: [Discord-ൽ വരൂ](https://discord.gg/wj9ycNgHV6).
+ചോദ്യങ്ങൾ, ആശയങ്ങൾ, അല്ലെങ്കിൽ കാണിക്കാനൊക്കുന്ന ഒരു വാൾപേപ്പർ: [Discord-ൽ വരൂ](https://discord.gg/tz42eZyNtD).
 
 സ്വയം എന്തെങ്കിലും മാറ്റാൻ ആഗ്രഹിക്കുന്നുണ്ടോ? [CONTRIBUTING.md](CONTRIBUTING.md) ബിൽഡ്, ടെസ്റ്റുകൾ, പുൾ അഭ്യർത്ഥന നിയമങ്ങൾ എന്നിവയുണ്ട്. ഒരു AI കോഡിംഗ് ഏജൻ്റ് ഉപയോഗിക്കുന്നുണ്ടോ? ആദ്യം അത് [AGENTS.md](AGENTS.md) എന്നതിലേക്ക് പോയിൻ്റ് ചെയ്യുക.
 

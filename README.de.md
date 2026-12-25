@@ -41,7 +41,8 @@
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT-Lizenz"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -287,7 +288,7 @@ Erzeugt `rustywallpaper.exe` (Studio, das Wurzelpaket) und `rustywallpaper-engin
 
 ## Community
 
-Fragen, Ideen oder ein Hintergrundbild, das man zeigen sollte: [komm in den Discord](https://discord.gg/wj9ycNgHV6).
+Fragen, Ideen oder ein Hintergrundbild, das man zeigen sollte: [komm in den Discord](https://discord.gg/tz42eZyNtD).
 
 Du möchtest selbst etwas verändern? [CONTRIBUTING.md](CONTRIBUTING.md) enthält den Build, die Tests und die Pull-Request-Regeln. Verwenden Sie einen KI-Codierungsagenten? Richten Sie es zuerst auf [AGENTS.md](AGENTS.md).
 

@@ -41,7 +41,8 @@
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MITライセンス"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -287,13 +288,7 @@ cargo build --release
 
 ## コミュニティ
 
-質問、アイデア、または自慢する価値のある壁紙: [Discord に参加](https://discord.gg/wj9ycNgHV6)。
-
-自分で何かを変えたいですか？ [CONTRIBUTING.md](CONTRIBUTING.md) には、ビルド、テスト、プル リクエスト ルールが含まれています。 AI コーディング エージェントを使用していますか?まず [AGENTS.md](AGENTS.md) を指定します。
-
-## 謝辞
-
-[RustyFiles](https://github.com/gelenmedya/rustyfiles) パレット、HyperGlass ウォッシュ、`look.json` ルールなどの外観を設定します。 Zed エディターの [GPUI](https://gpui.rs) がスタジオを描画し、[gpui-kit](https://github.com/longbridge/gpui-kit) がそのコントロールを提供します。 [frame-rust](https://github.com/aliumutidiz/frame-rust) から販売されているクレートには、シーン、SceneScript、シーン オーディオ、`.pkg` 読み取り、wgpu レンダラー、および Web 壁紙が追加されます。彼らのライセンスは`THIRD_PARTY_NOTICES.md`にあります。 [windows-rs](https://github.com/microsoft/windows-rs) およびロックファイルにリストされている他のクレートを使用して構築されています。
+質問、アイデア、見せたい壁紙があれば [Discord へどうぞ](https://discord.gg/tz42eZyNtD)。
 
 ## ライセンス
 

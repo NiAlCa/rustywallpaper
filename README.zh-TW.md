@@ -41,7 +41,8 @@
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="麻省理工學院許可證"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -287,13 +288,7 @@ cargo build --release
 
 ## 社群
 
-問題、想法或值得炫耀的壁紙：[加入 Discord](https://discord.gg/wj9ycNgHV6)。
-
-想自己改變一些事情嗎？ [CONTRIBUTING.md](CONTRIBUTING.md) 包含建置、測試和拉取請求規則。使用人工智慧編碼代理？首先將其指向 [AGENTS.md](AGENTS.md)。
-
-## 致謝
-
-[RustyFiles](https://github.com/gelenmedya/rustyfiles) 設定外觀：調色盤、HyperGlass 水洗和 `look.json` 規則。來自 Zed 編輯器的 [GPUI](https://gpui.rs) 繪製工作室，[gpui-kit](https://github.com/longbridge/gpui-kit) 提供其控制。來自 [frame-rust](https://github.com/aliumutidiz/frame-rust) 的供應箱添加了場景、SceneScript、場景音訊、`.pkg` 讀取、wgpu 渲染器和網頁桌布；他們的許可證位於 `THIRD_PARTY_NOTICES.md` 中。使用 [windows-rs](https://github.com/microsoft/windows-rs) 和鎖定檔案中列出的其他板條箱建置。
+有問題、想法，或是有值得展示的桌布：[來 Discord 聊聊](https://discord.gg/tz42eZyNtD)。
 
 ## 授權
 
