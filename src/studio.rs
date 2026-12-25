@@ -1084,8 +1084,11 @@ impl Studio {
                             this.perf_prev_presents = 0;
                             this.perf_prev_at = at;
                         }
+                        let repaint = this.status_draws_differently(now.as_ref());
                         this.playing = now;
-                        cx.notify();
+                        if repaint {
+                            cx.notify();
+                        }
                     }
                     this.widget_on_poll(cx);
                     this.lighten_on_poll(cx);
@@ -2557,6 +2560,21 @@ impl Studio {
     /// the AnimPref setting resolved against Windows' Animation effects.
     pub(crate) fn animations(&self) -> bool {
         motion::AnimPref::parse(&self.settings.animations).allows()
+    }
+
+    /// Whether the page on screen looks different with this status. The counters in it move on
+    /// every poll, but only Performance and Desktop draw them. The timed bits (a toast fading
+    /// out, the armed "Clear all") have no clock of their own and follow the poll.
+    fn status_draws_differently(&self, now: Option<&engine::Now>) -> bool {
+        let timed = !self.toasts.is_empty()
+            || self.undo.is_some()
+            || self.widget_clear_armed.is_some_and(|at| at.elapsed() < Duration::from_secs(6));
+        timed
+            || matches!(self.page, layout::PAGE_PERFORMANCE | layout::PAGE_DESKTOP)
+            || match (&self.playing, now) {
+                (Some(old), Some(new)) => !old.same_apart_from_counters(new),
+                _ => true,
+            }
     }
 
     /// Pushes the gate into GPUI so every `with_animation` renders its end
