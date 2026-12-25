@@ -317,6 +317,23 @@ impl Now {
         !self.state.is_empty() && self.state != "not-running"
     }
 
+    /// Same status apart from the numbers that move on every answer (frames, memory, uptime,
+    /// the HUD sample, the raw document). A page that shows none of those has nothing new to draw.
+    pub fn same_apart_from_counters(&self, other: &Now) -> bool {
+        // Every field is named here, so a new one has to be put on one side or the other.
+        let Now {
+            state, path, fit, paused, blocker, blocker_text, pause_reasons, presents: _, outputs,
+            decoders: _, private_mb: _, uptime_s: _, error, monitors, raw: _, taskbar_note,
+            hud_note: _, widgets_note, start_menu_note, radial_note, assignments,
+        } = self;
+        (state, path, fit, paused, blocker, blocker_text)
+            == (&other.state, &other.path, &other.fit, &other.paused, &other.blocker, &other.blocker_text)
+            && (pause_reasons, outputs, error, monitors, assignments)
+                == (&other.pause_reasons, &other.outputs, &other.error, &other.monitors, &other.assignments)
+            && (taskbar_note, widgets_note, start_menu_note, radial_note)
+                == (&other.taskbar_note, &other.widgets_note, &other.start_menu_note, &other.radial_note)
+    }
+
     pub fn status_text(&self) -> String {
         match self.state.as_str() {
             "video" if self.paused => format!("Paused · {}", self.blocker_text),
@@ -634,4 +651,20 @@ pub fn query_startup() -> Result<Value, String> {
         return Ok(serde_json::json!({ "enabled": true }));
     }
     startup_verb("--query-startup")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counters_alone_do_not_make_a_status_different() {
+        let old = Now { state: "video".into(), presents: 10, uptime_s: 1.0, ..Now::default() };
+        let later = Now { presents: 70, uptime_s: 2.2, private_mb: 90.0, decoders: 1, ..old.clone() };
+        assert!(old != later && old.same_apart_from_counters(&later));
+        let paused = Now { paused: true, ..later.clone() };
+        assert!(!later.same_apart_from_counters(&paused));
+        let covered = Now { blocker: "covered".into(), ..later.clone() };
+        assert!(!later.same_apart_from_counters(&covered));
+    }
 }
