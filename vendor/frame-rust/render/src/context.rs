@@ -122,7 +122,8 @@ impl GpuContext {
 
         let desc = wgpu::InstanceDescriptor {
             backends,
-            flags: wgpu::InstanceFlags::default(),
+            // Only debuggers read the names, and handing them over costs CPU time in every pass.
+            flags: wgpu::InstanceFlags::default() | wgpu::InstanceFlags::DISCARD_HAL_LABELS,
             memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
             backend_options,
             display: None,
