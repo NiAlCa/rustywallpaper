@@ -62,8 +62,11 @@ struct TriggerableSoundLayer {
 
 /// Manages live playback of all `kind=Sound` layers in an active scene wallpaper.
 ///
-/// Opens an OS audio output sink lazily only when at least one valid track is supplied.
+/// Opens an OS audio output sink lazily only when at least one valid track is supplied and
+/// the scene is to be heard for the first time.
 pub struct SceneSoundPlayer {
+    /// The layers of a player that started paused, until it first plays.
+    waiting: Vec<SoundLayerSpec>,
     // Keep `_sink` alive for the lifetime of `layers` (dropping `_sink` stops output).
     _sink: Option<MixerDeviceSink>,
     layers: Vec<ActiveSoundLayer>,
@@ -81,8 +84,10 @@ impl SceneSoundPlayer {
     #[must_use]
     pub fn start(specs: Vec<SoundLayerSpec>, master_volume: f32, start_paused: bool) -> Self {
         let master = master_volume.clamp(0.0, 1.0);
-        if specs.is_empty() {
+        // A muted scene needs neither the device, its thread nor decoded sounds.
+        if specs.is_empty() || start_paused {
             return Self {
+                waiting: specs,
                 _sink: None,
                 layers: Vec::new(),
                 triggerable: HashMap::new(),
@@ -97,6 +102,7 @@ impl SceneSoundPlayer {
             Err(err) => {
                 tracing::warn!(error = %err, "no audio output device available for scene sound layers");
                 return Self {
+                    waiting: Vec::new(),
                     _sink: None,
                     layers: Vec::new(),
                     triggerable: HashMap::new(),
@@ -130,9 +136,6 @@ impl SceneSoundPlayer {
 
             let player = Player::connect_new(sink_handle.mixer());
             player.set_volume(base_volume * master);
-            if start_paused {
-                player.pause();
-            }
 
             let mut appended = 0usize;
             for bytes in &spec.tracks {
@@ -181,6 +184,7 @@ impl SceneSoundPlayer {
 
         if layers.is_empty() && triggerable.is_empty() {
             return Self {
+                waiting: Vec::new(),
                 _sink: None,
                 layers,
                 triggerable,
@@ -191,6 +195,7 @@ impl SceneSoundPlayer {
         }
 
         Self {
+            waiting: Vec::new(),
             _sink: Some(sink_handle),
             layers,
             triggerable,
@@ -234,7 +239,9 @@ impl SceneSoundPlayer {
     /// Number of actively playing/ready scene sound layers (ambient + triggerable).
     #[must_use]
     pub fn active_layer_count(&self) -> usize {
-        self.layers.len() + self.triggerable.len().saturating_sub(self.layers.len())
+        self.waiting.len()
+            + self.layers.len()
+            + self.triggerable.len().saturating_sub(self.layers.len())
     }
 
     /// Pauses or resumes all scene sound layers cleanly (no-op if state is unchanged).
@@ -243,6 +250,10 @@ impl SceneSoundPlayer {
             return;
         }
         self.paused = paused;
+        if !paused && !self.waiting.is_empty() {
+            *self = Self::start(std::mem::take(&mut self.waiting), self.master_volume, false);
+            return;
+        }
         for layer in &self.layers {
             if paused {
                 layer.player.pause();
@@ -280,6 +291,7 @@ impl SceneSoundPlayer {
         for (p, _) in &self.one_shots {
             p.stop();
         }
+        self.waiting.clear();
         self.layers.clear();
         self.one_shots.clear();
         self.triggerable.clear();
@@ -334,8 +346,10 @@ mod tests {
             start_silent: true,
         };
         let mut player = SceneSoundPlayer::start(vec![spec, sfx], 0.0, true);
+        assert!(player._sink.is_none() && player.active_layer_count() == 2);
         player.set_master_volume(0.25);
         player.set_paused(false);
+        assert!(player.waiting.is_empty() && player.master_volume == 0.25);
         player.trigger_layer("jump");
         player.set_paused(true);
         player.stop();
