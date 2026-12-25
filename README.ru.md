@@ -33,6 +33,7 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 и 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="Лицензия MIT"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -175,7 +176,7 @@ cargo build --release
 
 ## Сообщество
 
-Вопросы, идеи или обои, которые стоит показать: [заходите в Discord](https://discord.gg/wj9ycNgHV6).
+Вопросы, идеи или обои, которые стоит показать: [заходите в Discord](https://discord.gg/tz42eZyNtD).
 
 ## Лицензия
 

@@ -33,6 +33,7 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 與 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="麻省理工學院許可證"></a>
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
@@ -175,7 +176,7 @@ cargo build --release
 
 ## 社群
 
-有問題、想法，或是有值得展示的桌布：[來 Discord 聊聊](https://discord.gg/wj9ycNgHV6)。
+有問題、想法，或是有值得展示的桌布：[來 Discord 聊聊](https://discord.gg/tz42eZyNtD)。
 
 ## 授權
 
