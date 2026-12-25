@@ -304,9 +304,13 @@ pub(crate) struct Studio {
     pub(crate) widget_x_state: Entity<InputState>,
     pub(crate) widget_y_state: Entity<InputState>,
     pub(crate) _widget_pos_sub: Vec<Subscription>,
-    /// Rendered preview PNGs keyed by slug (catalog) / uid (selected),
+    /// Rendered preview PNGs keyed by uid (selected),
     /// regenerated when the selected instance is edited.
     pub(crate) widget_previews: std::collections::HashMap<String, std::path::PathBuf>,
+    /// Widgets page: file and pixel size of each catalogue preview (slug -> both), filled the
+    /// first time the page is drawn.
+    pub(crate) catalog_previews:
+        std::collections::HashMap<&'static str, (std::path::PathBuf, Option<(u32, u32)>)>,
     /// Preview generation stamp for the selected instance (`uid` + the
     /// fields the preview reflects), so re-renders only happen on change.
     pub(crate) widget_preview_stamps: std::collections::HashMap<String, String>,
@@ -1421,6 +1425,7 @@ impl Studio {
             widget_y_state,
             _widget_pos_sub: widget_pos_sub,
             widget_previews: std::collections::HashMap::new(),
+            catalog_previews: std::collections::HashMap::new(),
             widget_preview_stamps: std::collections::HashMap::new(),
             speed_slider,
             visual_sliders,

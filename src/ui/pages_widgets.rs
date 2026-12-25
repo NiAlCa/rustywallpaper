@@ -49,6 +49,43 @@ fn widget_preview_png(key: &str, entry: &litewall_core::widgets::WidgetCatalogEn
     Some(path)
 }
 
+/// Where each catalogue preview is kept, with its size when it is there already.
+fn catalog_preview_files() -> std::collections::HashMap<&'static str, (std::path::PathBuf, Option<(u32, u32)>)> {
+    let dir = state::dir().join("widget-previews");
+    litewall_core::widgets::WIDGET_CATALOG
+        .iter()
+        .map(|entry| {
+            let path = dir.join(format!("{}.png", entry.slug));
+            let dims = image_dims(&path);
+            (entry.slug, (path, dims))
+        })
+        .collect()
+}
+
+/// Draws the catalogue previews. They show fixed sample data, so one build of the studio
+/// draws them the same every time: a set it already left on disk is kept until the program
+/// or the installed fonts change.
+fn draw_catalog_previews() {
+    let changed = |path: std::path::PathBuf| {
+        std::fs::metadata(path).and_then(|m| Ok((m.len(), m.modified()?))).ok()
+    };
+    let fonts = std::path::Path::new(&std::env::var_os("WINDIR").unwrap_or_default()).join("Fonts");
+    let made_by = format!("{:?} {:?}", std::env::current_exe().ok().and_then(changed), changed(fonts));
+    let stamp = state::dir().join("widget-previews").join("made-by.txt");
+    let kept = std::fs::read_to_string(&stamp).is_ok_and(|text| text == made_by);
+    let mut complete = true;
+    for entry in litewall_core::widgets::WIDGET_CATALOG {
+        let path = stamp.with_file_name(format!("{}.png", entry.slug));
+        if !(kept && path.is_file()) {
+            complete &= widget_preview_png(entry.slug, entry, None).is_some();
+        }
+    }
+    if complete && !kept {
+        let _ = std::fs::write(&stamp, made_by);
+    }
+    litewall_win::widgets::release_widget_preview_canvas();
+}
+
 /// The widget's native render size in px at its chosen scale — the big
 /// preview must show the widget at print size, not thumbnailed down.
 pub(crate) fn widget_native_px(
@@ -152,7 +189,11 @@ impl Studio {
             cx.spawn(async move |this, cx| {
                 let rendered = cx
                     .background_executor()
-                    .spawn(async move { widget_preview_png_hires(&key, entry, Some(&w2)) })
+                    .spawn(async move {
+                        let path = widget_preview_png_hires(&key, entry, Some(&w2));
+                        litewall_win::widgets::release_widget_preview_canvas();
+                        path
+                    })
                     .await;
                 let _ = this.update(cx, |this, cx| {
                     if let Some(pp) = rendered {
@@ -719,68 +760,25 @@ impl Studio {
 
         left_kids.push(Self::wgt_caption(&p, "CATALOG · CLICK TO ADD"));
         let mut cat_rows: Vec<AnyElement> = Vec::new();
-        // Render any missing catalog previews once, then insert them into the
-        // cache so later renders are pure map lookups.
-        {
-            // Render missing catalog previews off the UI thread (D2D over
-            // BGRA, tens of ms each × 31 = a visible tab-switch stall).
-            // Render only checks existence here; the spawn inserts results.
-            let missing: Vec<litewall_core::widgets::WidgetCatalogEntry> =
-                litewall_core::widgets::WIDGET_CATALOG
-                    .iter()
-                    .filter(|e| {
-                        !self
-                            .widget_previews
-                            .get(e.slug)
-                            .map(|p| p.is_file())
-                            .unwrap_or(false)
-                    })
-                    .cloned()
-                    .collect();
-            if !missing.is_empty() {
-                let want: Vec<(String, std::path::PathBuf)> = missing
-                    .iter()
-                    .map(|e| {
-                        (
-                            e.slug.to_string(),
-                            state::dir()
-                                .join("widget-previews")
-                                .join(format!("{}.png", e.slug)),
-                        )
-                    })
-                    .collect();
-                cx.spawn(async move |this, cx| {
-                    let done = cx
-                        .background_executor()
-                        .spawn(async move {
-                            let mut out = Vec::new();
-                            for e in &missing {
-                                if let Some(p) = widget_preview_png(e.slug, e, None) {
-                                    out.push((e.slug.to_string(), p));
-                                }
-                            }
-                            out
-                        })
-                        .await;
-                    let _ = this.update(cx, |this, cx| {
-                        for (slug, path) in done {
-                            this.widget_previews.insert(slug, path);
-                        }
-                        cx.notify();
-                    });
-                })
-                .detach();
-                for (slug, path) in want {
-                    self.widget_previews.insert(slug, path);
-                }
-            }
+        // The paths go in at once and the pictures are drawn off the UI thread (tens of ms each
+        // x 31 = a visible tab-switch stall); their sizes follow when they are all on disk.
+        if self.catalog_previews.is_empty() {
+            self.catalog_previews = catalog_preview_files();
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().spawn(async { draw_catalog_previews() }).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.catalog_previews = catalog_preview_files();
+                    cx.notify();
+                });
+            })
+            .detach();
         }
         for entry in litewall_core::widgets::WIDGET_CATALOG {
             let slug = entry.slug.to_string();
             let name = entry.name.to_string();
             let summary = entry.summary.to_string();
             let num = entry.number;
-            let preview = self.widget_previews.get(entry.slug).cloned();
+            let preview = self.catalog_previews.get(entry.slug).cloned();
             cat_rows.push(
                 h_flex()
                     .id(format!("wgt-cat-{slug}"))
@@ -803,8 +801,8 @@ impl Studio {
                         // the still's own aspect (max 44px); the stage
                         // fill is fixed dark so Clear/transparent widgets
                         // read, in both themes.
-                        Some(path) => {
-                            let (iw, ih) = image_dims(&path).unwrap_or((3, 2));
+                        Some((path, dims)) => {
+                            let (iw, ih) = dims.unwrap_or((3, 2));
                             let aspect = (iw.max(1) as f32) / (ih.max(1) as f32);
                             let bw = 88.0f32;
                             let bh = (bw / aspect).clamp(28.0, 48.0);
