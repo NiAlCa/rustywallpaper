@@ -381,8 +381,14 @@ pub(crate) struct Studio {
     /// Adopted (old x, old y, new x, new y) awaiting the render-time input
     /// sync; set_value needs a Window, which the poll loop does not have.
     pub(crate) widget_field_sync: Option<(i32, i32, i32, i32)>,
-    /// Preferences page tabs: 0 Behavior, 1 Automation, 2 Links.
-    pub(crate) preferences_tab: i32,
+    /// Preferences search box; `ui::preferences_nav` has the index it reads.
+    pub(crate) pref_query: Entity<InputState>,
+    /// Preferences rail category being shown (index into `preferences_nav::CATS`).
+    pub(crate) pref_cat: usize,
+    /// Page open inside that category; `None` = the category's list of pages.
+    pub(crate) pref_page: Option<usize>,
+    /// Card index on `pref_page` to highlight after a search jump.
+    pub(crate) pref_flash: Option<usize>,
     /// Startup-task state as last answered by the engine (`None` = unknown).
     pub(crate) startup_known: Option<bool>,
     /// Day/night edits set this; `render_preferences` drains it into
@@ -967,7 +973,9 @@ impl Studio {
             cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::t("Search city…")));
         let font_query_state =
             cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::t("Search font…")));
-        let query_subs: Vec<Subscription> = [&widget_city_query, &font_query_state]
+        let pref_query =
+            cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::t("Search…")));
+        let query_subs: Vec<Subscription> = [&widget_city_query, &font_query_state, &pref_query]
             .into_iter()
             .map(|st| {
                 cx.subscribe(st, |_, _, ev: &InputEvent, cx| {
@@ -1460,7 +1468,10 @@ impl Studio {
             last_engine_doc: None,
             widget_baseline_pending: false,
             widget_field_sync: None,
-            preferences_tab: 0,
+            pref_query,
+            pref_cat: 0,
+            pref_page: None,
+            pref_flash: None,
             startup_known: None,
             send_engine_settings_pending: false,
             page_anim_from: layout::PAGE_WALLPAPER,
