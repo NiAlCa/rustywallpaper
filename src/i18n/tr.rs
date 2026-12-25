@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 844] = [
+pub static TEXT: [&str; 846] = [
     " (birincil)",
     " · Birincil",
     " · etkin",
@@ -598,6 +598,7 @@ pub static TEXT: [&str; 844] = [
     "Ayar dışa aktarıldı: {path}",
     "Ayar içe aktarıldı",
     "Kurulum içe aktarıldı. Yedekteki {missing} {noun} bu PC'de yok.",
+    "Shader",
     "Paylaşılan",
     "Keskinlik",
     "Tüm renkleri renk çemberi boyunca kaydırır.",
@@ -671,6 +672,7 @@ pub static TEXT: [&str; 844] = [
     "Bu monitörler studio'dan geliyor çünkü motor şu anda video sunmuyor. Atamalar bir duvar kağıdı oynarken uygulanır.",
     "Bu yapı {version} sürümü. Henüz güncelleme kanalı ayarlanmadı, bu yüzden denetlenecek bir şey yok.",
     "Bu yapı {version} sürümü. Hiçbir şey kendiliğinden indirilmez ya da kurulmaz.",
+    "Bu shader gösterilemiyor: {problem}",
     "Hisse Senedi Sembolleri (2, virgül)",
     "Düzey",
     "Döşeme Başlığı",

@@ -1745,7 +1745,7 @@ struct ViewKey {
     pointers: [[f32; 2]; 2],
 }
 
-fn create_offscreen_target(
+pub(crate) fn create_offscreen_target(
     gpu: &GpuContext,
     width: u32,
     height: u32,
@@ -1769,7 +1769,7 @@ fn create_offscreen_target(
 }
 
 /// Reads an `Rgba8Unorm` texture back as tightly packed RGBA8 pixels.
-fn read_back_rgba(gpu: &GpuContext, target: &wgpu::Texture) -> Result<Vec<u8>> {
+pub(crate) fn read_back_rgba(gpu: &GpuContext, target: &wgpu::Texture) -> Result<Vec<u8>> {
     let extent = target.size();
     let (w, h) = (extent.width, extent.height);
     let unpadded_bpr = w * 4;
@@ -7207,6 +7207,35 @@ impl SceneMonitorSurface {
             }
         }
         if let Some((monitor, frame)) = lead {
+            monitor.present(gpu, frame);
+        }
+    }
+
+    /// Shows the current frame of a shader wallpaper on its monitors. Monitors of the same size
+    /// get a copy of the first one.
+    pub fn render_shader_frame<'a>(
+        gpu: &GpuContext,
+        shader: &crate::ShaderWallpaper,
+        outputs: impl IntoIterator<Item = (&'a Self, Option<(f32, f32)>)>,
+    ) {
+        // Presented last: pixels can only be copied until then.
+        let mut painted: Vec<(&Self, AcquiredFrame)> = Vec::new();
+        for (monitor, cursor) in outputs {
+            let Ok(frame) = monitor.acquire(gpu) else {
+                continue;
+            };
+            if painted
+                .iter()
+                .any(|(_, shown)| copy_frame(gpu, shown.view.texture(), frame.view.texture()))
+            {
+                monitor.present(gpu, frame);
+                continue;
+            }
+            let (width, height) = (monitor.config.width, monitor.config.height);
+            shader.render_to_view(gpu, &frame.view, width, height, cursor);
+            painted.push((monitor, frame));
+        }
+        for (monitor, frame) in painted {
             monitor.present(gpu, frame);
         }
     }

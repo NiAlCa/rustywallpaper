@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 844] = [
+pub static TEXT: [&str; 846] = [
     " (principal)",
     " · Principal",
     " · ativo",
@@ -598,6 +598,7 @@ pub static TEXT: [&str; 844] = [
     "Configuração exportada para {path}",
     "Configuração importada",
     "Configuração importada. {missing} {noun} no backup {verb} não estão neste PC.",
+    "Shader",
     "Compartilhado",
     "Nitidez",
     "Desloca todas as cores pela roda.",
@@ -671,6 +672,7 @@ pub static TEXT: [&str; 844] = [
     "Estes monitores vêm do estúdio porque o mecanismo não hospeda vídeo agora. As atribuições valem quando um papel de parede estiver tocando.",
     "Esta compilação é a versão {version}. Ainda sem canal de atualização configurado, então não há o que verificar.",
     "Esta compilação é a versão {version}. Nada baixa ou instala sozinho.",
+    "Este shader não pode ser exibido: {problem}",
     "Símbolos de ação (2, vírgula)",
     "Nível",
     "Cabeçalho do bloco",

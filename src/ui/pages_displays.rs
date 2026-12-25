@@ -379,7 +379,15 @@ impl Studio {
                 };
                 let next = ((cur as i32 + dir).rem_euclid(total as i32).max(0) as usize) % total;
                 let value = if next < this.videos.len() {
-                    let _ = poster_for(&this.videos[next]);
+                    let video = this.videos[next].clone();
+                    if crate::state::is_shader(&video) {
+                        // The engine draws a shader's picture: too slow for this thread.
+                        cx.background_executor()
+                            .spawn(async move { poster_for(&video) })
+                            .detach();
+                    } else {
+                        let _ = poster_for(&video);
+                    }
                     this.videos[next].to_string_lossy().into_owned()
                 } else {
                     format!("playlist:{}", lists[next - this.videos.len()].id)

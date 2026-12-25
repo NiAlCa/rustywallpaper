@@ -8,7 +8,7 @@
 //! and the desktop-tool payload verbs (`--taskbar-config` etc., file-backed like
 //! `--settings-file` — the engine CLI has no payload flags of its own).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -24,6 +24,18 @@ pub fn engine_path() -> Option<PathBuf> {
     let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
     let exe = dir.join("rustywallpaper-engine.exe");
     exe.is_file().then_some(exe)
+}
+
+/// Has the engine draw one frame of a shader file into `png`. False when it could not.
+pub fn shader_preview(shader: &Path, png: &Path) -> bool {
+    engine_path().is_some_and(|exe| {
+        litewall_win::process::run_limited(
+            Command::new(exe).arg("--shader-preview").args([shader, png]),
+            Duration::from_secs(15),
+            2 << 30,
+        )
+        .is_ok_and(|(status, _)| status.success())
+    })
 }
 
 /// The studio's IPC identity for the resident runtime (same `local_identity()` the runtime

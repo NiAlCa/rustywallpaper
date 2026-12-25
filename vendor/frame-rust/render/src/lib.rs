@@ -10,6 +10,8 @@ pub mod live2d;
 pub mod particles;
 pub mod puppet;
 pub mod scene_renderer;
+mod shader_source;
+pub mod shader_wallpaper;
 pub mod text;
 pub mod texture;
 pub mod timeline;
@@ -31,6 +33,7 @@ pub use particles::ParticleLayer;
 pub use scene_renderer::{
     SceneAlignment, SceneLoadReport, SceneMonitorSurface, SceneQualityConfig, SceneRenderer,
 };
+pub use shader_wallpaper::ShaderWallpaper;
 pub use text::TextQuadRenderer;
 pub use texture::GpuTexture;
 pub use we_shader::{

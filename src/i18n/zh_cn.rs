@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 844] = [
+pub static TEXT: [&str; 846] = [
     " （基本的）",
     " · 主显示器",
     " · 生效中",
@@ -598,6 +598,7 @@ pub static TEXT: [&str; 844] = [
     "设置导出至{path}",
     "设置已导入",
     "设置已导入。 {missing} {noun} 中备份的{verb} 不在这台PC 上。",
+    "着色器",
     "共享",
     "清晰度",
     "改变色轮周围的所有颜色。",
@@ -671,6 +672,7 @@ pub static TEXT: [&str; 844] = [
     "这些显示器来自工作室，因为引擎现在不托管视频。壁纸播放后，分配就会生效。",
     "此版本是 {version} 版本。尚未配置更新通道，因此无需检查任何内容。",
     "此版本是 {version} 版本。没有任何内容会自行下载或安装。",
+    "无法显示此着色器：{problem}",
     "股票代码（2，逗号）",
     "等级",
     "平铺标题",

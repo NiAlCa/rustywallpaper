@@ -21,7 +21,7 @@ mod ml;
 mod gu;
 
 /// The English strings, sorted so `t` can binary-search them.
-static KEYS: [&str; 844] = [
+static KEYS: [&str; 846] = [
     " (primary)",
     " · Primary",
     " · live",
@@ -619,6 +619,7 @@ static KEYS: [&str; 844] = [
     "Setup exported to {path}",
     "Setup imported",
     "Setup imported. {missing} {noun} in the backup {verb} not on this PC.",
+    "Shader",
     "Shared",
     "Sharpness",
     "Shifts all colours around the wheel.",
@@ -692,6 +693,7 @@ static KEYS: [&str; 844] = [
     "These monitors come from the studio because the engine isn't hosting video right now. Assignments apply once a wallpaper is playing.",
     "This build is version {version}. No update channel is configured yet, so there is nothing to check against.",
     "This build is version {version}. Nothing downloads or installs on its own.",
+    "This shader cannot be shown: {problem}",
     "Ticker Symbols (2, comma)",
     "Tier",
     "Tile Header",

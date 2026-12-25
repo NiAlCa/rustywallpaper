@@ -84,7 +84,7 @@ Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstal
 
 ## What it does
 
-- **Choose wallpapers.** Video, still images, GIFs, web pages and Wallpaper Engine `.pkg` scenes. Add them with **+ Add** or drop files or folders on the window; they stay in `%LOCALAPPDATA%\RustyWallpaper\library`.
+- **Choose wallpapers.** Video, still images, GIFs, web pages, Shadertoy-style shaders and Wallpaper Engine `.pkg` scenes. Add them with **+ Add** or drop files or folders on the window; they stay in `%LOCALAPPDATA%\RustyWallpaper\library`. A shader can follow the sound (`#iChannel0 "audio"`) or read a helper shader next to it (`#iChannel0 "file://water.glsl"`).
 - **Apply and arrange.** Put the selected wallpaper on screen with **Apply**. Each display can have its own wallpaper or playlist, with **Clone** and **Span** modes too.
 - **Tune playback.** Fit, fill, stretch and centre; playback speed; crossfade or circle-reveal transitions; five visual adjustments; audio; frame rate cap; pause rules; day/night wallpaper; accent colour.
 - **Use widgets.** 31 desktop widgets, including clocks, world time and an equalizer. Choose the shared layout or a wallpaper's own, then edit a widget's preview and position.
@@ -169,6 +169,7 @@ Real Wallpaper Engine scene: "Stray Feline" (Workshop 3085606089: 13 layers, 2 e
 ## Limits
 
 - No Workshop or community browser; sharing a setup means sending the media files with an exported setup file.
+- Shader files (`.glsl`, `.frag`) need a Shadertoy `mainImage` function and get `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iFrameRate`, `iMouse` and `iDate`. `iChannel0` to `iChannel3` can read the sound or a helper shader; pictures, video, cube maps and the raw sound wave do not work yet.
 - App-type Wallpaper Engine projects do not run; web and scene projects do.
 - Built and tested on Windows 11 x64. On Windows 10 the studio falls back to the Solid look and has not been run on real Windows 10 hardware yet.
 

@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 844] = [
+pub static TEXT: [&str; 846] = [
     " (principal)",
     " · Principal",
     " · actif",
@@ -598,6 +598,7 @@ pub static TEXT: [&str; 844] = [
     "Configuration exportée vers {path}",
     "Configuration importée",
     "Configuration importée. {missing} {noun} de la sauvegarde {verb} absents de ce PC.",
+    "Shader",
     "Partagé",
     "Netteté",
     "Décale toutes les couleurs sur la roue.",
@@ -671,6 +672,7 @@ pub static TEXT: [&str; 844] = [
     "Ces moniteurs viennent du studio car le moteur n'héberge pas de vidéo en ce moment. Les attributions s'appliquent dès qu'un fond joue.",
     "Cette version est {version}. Aucun canal de mise à jour configuré, rien à vérifier.",
     "Cette version est {version}. Rien ne se télécharge ni ne s'installe tout seul.",
+    "Ce shader ne peut pas être affiché : {problem}",
     "Symboles boursiers (2, virgule)",
     "Niveau",
     "En-tête de vignette",

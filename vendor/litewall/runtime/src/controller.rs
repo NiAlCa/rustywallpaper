@@ -387,6 +387,7 @@ pub(crate) struct Controller {
     pub(crate) web_covered: bool,
     /// wgpu scene wallpaper session (frame-render swapchains on the output hosts).
     pub(crate) scene: Option<crate::scene::SceneSession>,
+    pub(crate) scene_lost_at: Option<Instant>,
     /// User-property edits last sent for scene wallpapers; applied to the
     /// renderer on start and on every reload.
     pub(crate) scene_props: BTreeMap<String, serde_json::Value>,
@@ -581,6 +582,7 @@ impl Controller {
             web: None,
             web_covered: false,
             scene: None,
+            scene_lost_at: None,
             scene_props: BTreeMap::new(),
             web_props: BTreeMap::new(),
             web_audio: litewall_win::widget_providers::StereoSpectrumWorker::new(),
@@ -1974,8 +1976,20 @@ impl Controller {
         if !due {
             return;
         }
+        let mut lost = false;
         if let Some(scene) = &mut self.scene {
             scene.tick(now);
+            lost = scene.is_lost();
+        }
+        if lost {
+            // One new start helps after a driver update. A wallpaper that hangs the graphics card
+            // would do it again.
+            let again = self.scene_lost_at.replace(now);
+            if again.is_some_and(|before| now - before < Duration::from_secs(600)) {
+                self.fallback_internal("the graphics card stopped drawing this wallpaper");
+            } else if let Err(error) = self.start_domain() {
+                self.fallback_internal(error.message());
+            }
         }
     }
 
@@ -4114,6 +4128,7 @@ impl Controller {
                 !source.to_string_lossy().starts_with(r"\\") && source.exists(),
                 "Existing local assignment video",
             )?;
+            crate::scene::check_shader(&source)?;
             assignment.path = source.to_string_lossy().to_string();
             assignment.poster.clear();
             return Ok(assignment);
@@ -5031,6 +5046,7 @@ impl Controller {
                 !absolute.to_string_lossy().starts_with(r"\\") && absolute.exists(),
                 "local asset file required",
             )?;
+            crate::scene::check_shader(&absolute)?;
             candidate.path = absolute.to_string_lossy().to_string();
             candidate.poster = String::new();
         } else {

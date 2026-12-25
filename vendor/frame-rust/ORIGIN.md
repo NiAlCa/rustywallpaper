@@ -49,7 +49,9 @@ from the workspace-inheriting form to explicit `version`/`edition = "2024"`/
   (`SceneRenderer::load_for_viewport_with_quality`, `SceneMonitorSurface`,
   `render_scene_frame`), `assets.rs` (`SceneAssetSource::open`),
   `we_shader.rs` (Wallpaper Engine GLSL → WGSL through naga), particles,
-  puppet, live2d, text, timeline, video textures.
+  puppet, live2d, text, timeline, video textures. Local addition:
+  `shader_wallpaper.rs` and `shader_source.rs` (Shadertoy-style shader files), shown through
+  `SceneMonitorSurface::render_shader_frame`.
 
 The workspace root lists all six crates as members;
 `cargo check --release -p frame-scene -p frame-pkg -p frame-audio -p frame-script -p frame-render`

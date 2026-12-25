@@ -213,6 +213,8 @@ impl GpuContext {
         {
             required_features |= wgpu::Features::TEXTURE_COMPRESSION_BC;
         }
+        // Helper shaders of `ShaderWallpaper` read their pictures smoothly.
+        required_features |= adapter.features() & wgpu::Features::FLOAT32_FILTERABLE;
 
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("frame-rust-device"),
