@@ -88,7 +88,7 @@ use windows::Win32::System::SystemServices::{
 };
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetCurrentProcessId, OpenProcess, SetPriorityClass,
-    HIGH_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_QUERY_LIMITED_INFORMATION,
+    BELOW_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Shell::ShellExecuteW;
@@ -621,28 +621,34 @@ impl Controller {
     }
 
     pub fn run(&mut self, pipe: &mut PipeServer) -> Result<i32> {
+        // The wait below reports thread input; a timed wake has none, so a scene frame
+        // does not pay for an empty message drain.
+        let mut input_pending = true;
         while !self.shutdown || pipe.writing() {
-            let mut message = MSG::default();
-            let mut count = 0;
-            while count < 64
-                && unsafe {
-                    PeekMessageW(
-                        &mut message,
-                        None,
-                        0,
-                        0,
-                        windows::Win32::UI::WindowsAndMessaging::PM_REMOVE,
-                    )
+            if input_pending {
+                let mut message = MSG::default();
+                let mut count = 0;
+                while count < 64
+                    && unsafe {
+                        PeekMessageW(
+                            &mut message,
+                            None,
+                            0,
+                            0,
+                            windows::Win32::UI::WindowsAndMessaging::PM_REMOVE,
+                        )
+                    }
+                    .as_bool()
+                {
+                    unsafe {
+                        let _ = TranslateMessage(&message);
+                        DispatchMessageW(&message);
+                    }
+                    count += 1;
                 }
-                .as_bool()
-            {
-                unsafe {
-                    let _ = TranslateMessage(&message);
-                    DispatchMessageW(&message);
-                }
-                count += 1;
+                self.drain_inbox();
+                input_pending = false;
             }
-            self.drain_inbox();
             if self.radial.service() {
                 let _ = self.open_ui();
             }
@@ -987,8 +993,10 @@ impl Controller {
                     || Instant::now() >= until
                 {
                     self.boot_boost_until = None;
+                    // The wallpaper is settled: below normal keeps it out of the way of
+                    // the app in front, as frame-tools does after its first frame.
                     unsafe {
-                        let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
+                        let _ = SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
                     }
                     if self.taskbar_hud_settings.enabled {
                         self.taskbar_hud_dirty = true;
@@ -1020,6 +1028,7 @@ impl Controller {
             };
             let index = result.0 as usize;
             let base = WAIT_OBJECT_0.0 as usize;
+            input_pending = wait_reported_input(index, base, wait_count);
             if index == base {
                 if let Some(raw) = pipe.service() {
                     let t_ipc = std::time::Instant::now();
@@ -1615,5 +1624,24 @@ impl Controller {
                 );
             }
         });
+    }
+}
+
+/// True only when a `MsgWaitForMultipleObjectsEx` return reports thread input
+/// (`WAIT_OBJECT_0 + nCount`); timed and handle wakes have no messages to pump.
+fn wait_reported_input(index: usize, base: usize, wait_count: usize) -> bool {
+    index == base + wait_count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wait_reported_input;
+
+    #[test]
+    fn only_an_input_wake_asks_for_a_message_drain() {
+        assert!(wait_reported_input(3, 0, 3));
+        assert!(!wait_reported_input(0, 0, 3));
+        assert!(!wait_reported_input(2, 0, 3));
+        assert!(!wait_reported_input(258, 0, 3));
     }
 }
