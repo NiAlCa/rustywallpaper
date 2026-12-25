@@ -7211,17 +7211,32 @@ impl SceneMonitorSurface {
         }
     }
 
-    /// Shows the current frame of a shader wallpaper on this monitor.
-    pub fn render_shader_frame(
-        &self,
+    /// Shows the current frame of a shader wallpaper on its monitors. Monitors of the same size
+    /// get a copy of the first one.
+    pub fn render_shader_frame<'a>(
         gpu: &GpuContext,
         shader: &crate::ShaderWallpaper,
-        cursor: Option<(f32, f32)>,
+        outputs: impl IntoIterator<Item = (&'a Self, Option<(f32, f32)>)>,
     ) {
-        if let Ok(frame) = self.acquire(gpu) {
-            let (width, height) = (self.config.width, self.config.height);
+        // Presented last: pixels can only be copied until then.
+        let mut painted: Vec<(&Self, AcquiredFrame)> = Vec::new();
+        for (monitor, cursor) in outputs {
+            let Ok(frame) = monitor.acquire(gpu) else {
+                continue;
+            };
+            if painted
+                .iter()
+                .any(|(_, shown)| copy_frame(gpu, shown.view.texture(), frame.view.texture()))
+            {
+                monitor.present(gpu, frame);
+                continue;
+            }
+            let (width, height) = (monitor.config.width, monitor.config.height);
             shader.render_to_view(gpu, &frame.view, width, height, cursor);
-            self.present(gpu, frame);
+            painted.push((monitor, frame));
+        }
+        for (monitor, frame) in painted {
+            monitor.present(gpu, frame);
         }
     }
 

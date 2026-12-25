@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use naga::back::wgsl;
-use naga::front::glsl;
+use naga::front::glsl::{self, TokenValue};
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 
 use crate::{RenderError, Result};
@@ -18,8 +18,11 @@ use crate::{RenderError, Result};
 pub(crate) const CHANNELS: usize = 4;
 /// Every helper keeps two pictures the size of the screen in graphics memory.
 const MAX_PASSES: usize = 8;
+/// The longest shaders on Shadertoy are about a fifth of this.
+const MAX_BYTES: u64 = 512 * 1024;
 
-const PRELUDE: &str = "#version 450 core
+/// Version 460 also accepts a `;` after a function, like the browsers do.
+const PRELUDE: &str = "#version 460 core
 layout(location = 0) out vec4 rw_color;
 layout(set = 0, binding = 0) uniform RwGlobals {
     vec3 iResolution;
@@ -49,6 +52,12 @@ float rw_exact_x(float v) { return intBitsToFloat(floatBitsToInt(v) ^ rw_zero); 
 vec2 rw_exact_xy(vec2 v) { return intBitsToFloat(floatBitsToInt(v) ^ ivec2(rw_zero)); }
 vec3 rw_exact_xyz(vec3 v) { return intBitsToFloat(floatBitsToInt(v) ^ ivec3(rw_zero)); }
 vec4 rw_exact_xyzw(vec4 v) { return intBitsToFloat(floatBitsToInt(v) ^ ivec4(rw_zero)); }
+";
+
+/// `MAIN` turns the picture upside down, and with it the difference between two rows.
+const MAIN_PRELUDE: &str = "#define dFdy(v) (-dFdy(v))
+#define dFdyCoarse(v) (-dFdyCoarse(v))
+#define dFdyFine(v) (-dFdyFine(v))
 ";
 
 /// Shadertoy counts rows from the bottom, screens from the top.
@@ -92,6 +101,25 @@ pub(crate) struct Pass {
     pub channels: [Option<Channel>; CHANNELS],
     /// The code without comments, for looking up which inputs it uses.
     pub code: String,
+}
+
+/// The shader file and every helper file it names, directly or through another helper.
+pub(crate) fn files(path: &Path) -> Vec<PathBuf> {
+    let mut found = vec![path.to_path_buf()];
+    let mut next = 0;
+    while next < found.len() && found.len() <= MAX_PASSES {
+        let named = read(&found[next]).and_then(|source| named_channels(&source));
+        for channel in named.into_iter().flatten().flatten() {
+            if let Source::Helper(name) = channel.source {
+                let file = path.with_file_name(name);
+                if !found.iter().any(|known| same_file(known, &file)) {
+                    found.push(file);
+                }
+            }
+        }
+        next += 1;
+    }
+    found
 }
 
 /// Reads a shader and its helpers, in drawing order: the shader itself comes last.
@@ -194,8 +222,11 @@ fn refuse<T>(problem: impl Into<String>) -> Result<T> {
 }
 
 fn read(path: &Path) -> Result<String> {
-    let bytes = std::fs::read(path)
-        .map_err(|e| RenderError::Io(format!("read `{}`: {e}", path.display())))?;
+    let problem = |e: std::io::Error| RenderError::Io(format!("read `{}`: {e}", path.display()));
+    if path.metadata().map_err(problem)?.len() > MAX_BYTES {
+        return refuse(format!("the file is larger than {} KB", MAX_BYTES / 1024));
+    }
+    let bytes = std::fs::read(path).map_err(problem)?;
     let text = String::from_utf8_lossy(&bytes);
     Ok(text.trim_start_matches('\u{feff}').to_string())
 }
@@ -219,7 +250,7 @@ struct NamedChannel {
 /// `#iChannel0::MagFilter "Nearest"`.
 fn named_channels(source: &str) -> Result<[Option<NamedChannel>; CHANNELS]> {
     let mut channels = [const { None }; CHANNELS];
-    for (index, line) in source.lines().enumerate() {
+    for (index, line) in without_comments(source).lines().enumerate() {
         let Some(rest) = line.trim_start().strip_prefix("#iChannel") else { continue };
         let line = index + 1;
         let slot = rest.chars().next().and_then(|digit| digit.to_digit(10)).unwrap_or(9) as usize;
@@ -262,41 +293,62 @@ fn named_channels(source: &str) -> Result<[Option<NamedChannel>; CHANNELS]> {
     Ok(channels)
 }
 
-/// The source without its comments, for looking up which inputs it uses.
+/// The source without its comments. Lines stay in place, for the line numbers in messages.
 fn without_comments(source: &str) -> String {
-    let (mut code, mut rest) = (String::new(), source);
-    while let Some(start) = rest.find("//").into_iter().chain(rest.find("/*")).min() {
+    let (mut code, mut rest) = (String::with_capacity(source.len()), source);
+    while let Some(start) = rest.find(['/', '"']) {
         code.push_str(&rest[..start]);
-        let end = if rest[start..].starts_with("//") { "\n" } else { "*/" };
-        let length = rest[start + 2..].find(end).map(|found| start + 2 + found + end.len());
-        rest = &rest[length.unwrap_or(rest.len())..];
-        code.push('\n');
+        rest = &rest[start..];
+        let is_comment = rest.starts_with("//") || rest.starts_with("/*");
+        let length = if rest.starts_with("//") {
+            rest.find('\n')
+        } else if is_comment {
+            rest[2..].find("*/").map(|end| end + 4)
+        } else if rest.starts_with('"') {
+            // The name in `#iChannel0 "file://water.glsl"` is not a comment.
+            rest[1..].find(['"', '\n']).map(|end| end + 2)
+        } else {
+            Some(1)
+        };
+        let (part, after) = rest.split_at(length.unwrap_or(rest.len()));
+        if is_comment {
+            code.push(' ');
+            code.extend(part.chars().filter(|c| *c == '\n'));
+        } else {
+            code.push_str(part);
+        }
+        rest = after;
     }
     code + rest
 }
 
 /// VS Code's Shader Toy extension and some wallpaper apps define a slider with
 /// `#iUniform float speed = 0.5 in { 0.0, 1.0 }`. There are no sliders here, so such a value
-/// always keeps its default. `#iChannel` lines have been read already. Lines stay in place, for
-/// the line numbers in messages.
-fn plain_glsl(source: &str) -> String {
-    let mut code = String::with_capacity(source.len());
-    for line in source.lines() {
-        if line.trim_start().starts_with("#iChannel") {
-            code.push('\n');
-            continue;
+/// always keeps its default. `#iChannel` lines have been read already, and `PRELUDE` sets the
+/// version. Lines stay in place, for the line numbers in messages.
+fn plain_glsl(code: &str) -> String {
+    let mut plain = String::with_capacity(code.len());
+    let vec3 = |text: &str| {
+        text.strip_prefix("color3").map_or(text.to_string(), |rest| format!("vec3{rest}"))
+    };
+    for line in code.lines() {
+        let start = line.trim_start();
+        if let Some(slider) = start.strip_prefix("#iUniform") {
+            if let Some((kind_and_name, rest)) = slider.split_once('=') {
+                let value = [" in ", " in{", " step "]
+                    .iter()
+                    .fold(rest, |value, end| value.split(end).next().unwrap_or(value));
+                let value = value.trim().trim_end_matches(';');
+                let _ = write!(plain, "const {} = {};", vec3(kind_and_name.trim()), vec3(value));
+            } else {
+                plain.push_str(line);
+            }
+        } else if !start.starts_with("#iChannel") && !start.starts_with("#version") {
+            plain.push_str(line);
         }
-        let slider = line.trim_start().strip_prefix("#iUniform").and_then(|rest| {
-            let (kind_and_name, rest) = rest.split_once('=')?;
-            let value = [" in ", " in{", " step ", "//"]
-                .iter()
-                .fold(rest, |value, end| value.split(end).next().unwrap_or(value));
-            Some(format!("const {} = {};", kind_and_name.trim(), value.trim()))
-        });
-        code.push_str(&slider.map_or(line.into(), |line| line.replace("color3", "vec3")));
-        code.push('\n');
+        plain.push('\n');
     }
-    code
+    plain
 }
 
 /// Pins the values given to the shader's functions. Shaders often make noise with a function such
@@ -336,6 +388,24 @@ fn exact_arguments(wgsl: &str) -> String {
     code
 }
 
+/// naga writes some mistakes in the names of its own code, such as `found Identifier("speed")`.
+fn in_plain_words(problem: &glsl::ErrorKind) -> String {
+    match problem {
+        glsl::ErrorKind::InvalidToken(TokenValue::Identifier(name), _) if name == "sampler2D" => {
+            "a function cannot take a sampler2D here; read the iChannel inside the function".into()
+        }
+        glsl::ErrorKind::InvalidToken(TokenValue::Identifier(name), _) => {
+            format!("`{name}` does not belong here")
+        }
+        glsl::ErrorKind::InvalidToken(found, _) => format!("{found:?} does not belong here"),
+        glsl::ErrorKind::EndOfFile => "the file ends too early; is a } missing?".into(),
+        glsl::ErrorKind::PreprocessorError(problem) => {
+            format!("a line that starts with # is wrong ({problem:?})")
+        }
+        other => other.to_string(),
+    }
+}
+
 /// Turns the GLSL file into WGSL, or says what is wrong with it.
 fn translate(source: &str, is_main: bool) -> Result<String> {
     let code = without_comments(source);
@@ -352,11 +422,13 @@ fn translate(source: &str, is_main: bool) -> Result<String> {
             ));
         }
     }
-    let full = format!("{PRELUDE}{}\n{}", plain_glsl(source), if is_main { MAIN } else { HELPER_MAIN });
+    let (extra, main) = if is_main { (MAIN_PRELUDE, MAIN) } else { ("", HELPER_MAIN) };
+    let full = format!("{PRELUDE}{extra}{}\n{main}", plain_glsl(&code));
+    let before = (PRELUDE.lines().count() + extra.lines().count()) as u32;
     // Describes a mistake by its place in the user's file.
     let mistake = |message: String, line: Option<u32>| {
         let mut text = String::new();
-        let line = line.and_then(|line| line.checked_sub(PRELUDE.lines().count() as u32));
+        let line = line.and_then(|line| line.checked_sub(before));
         if let Some(line) = line.filter(|l| (1..=source.lines().count() as u32).contains(l)) {
             let _ = write!(text, "line {line}: ");
         }
@@ -367,7 +439,7 @@ fn translate(source: &str, is_main: bool) -> Result<String> {
         .map_err(|problems| match problems.errors.first() {
             Some(first) => {
                 let line = first.location(&full).map(|place| place.line_number);
-                mistake(first.kind.to_string(), line)
+                mistake(in_plain_words(&first.kind), line)
             }
             None => mistake("the shader could not be read".into(), None),
         })?;
@@ -420,15 +492,34 @@ mod tests {
     #[test]
     fn sliders_keep_their_default() {
         let sliders = "#iUniform float speed = 0.5 in { 0.0, 1.0 } step 0.1
-#iUniform color3 tint = color3(1.0, 0.5, 0.0) // warm
+#iUniform color3 my_color3 = color3(1.0, 0.5, 0.0); // warm
 float a = 1.0;
 ";
         assert_eq!(
-            plain_glsl(sliders),
-            "const float speed = 0.5;\nconst vec3 tint = vec3(1.0, 0.5, 0.0);\nfloat a = 1.0;\n"
+            plain_glsl(&without_comments(sliders)),
+            "const float speed = 0.5;\nconst vec3 my_color3 = vec3(1.0, 0.5, 0.0);\nfloat a = 1.0;\n"
         );
-        let used = PLAIN.replace("0.5 +", "speed * tint.x +");
+        let used = PLAIN.replace("0.5 +", "speed * my_color3.x +");
         translate(&format!("{sliders}{used}"), true).expect("sliders work as constants");
+    }
+
+    #[test]
+    fn what_browsers_accept_is_accepted() {
+        translate(&format!("#version 300 es\nfloat f() {{ return 1.0; }};\n{PLAIN}"), true)
+            .expect("a version line and a ; after a function");
+        let slope = PLAIN.replace("0.5 +", "dFdy(at.y) + dFdyFine(at.y) +");
+        translate(&slope, true).expect("the difference between two rows");
+        translate(&slope, false).expect("also in a helper");
+    }
+
+    #[test]
+    fn comments_are_skipped_and_lines_stay_in_place() {
+        let source = "a /* b\n\"c\" */ d // e\n#iChannel0 \"file://f.glsl\"\ng / h";
+        assert_eq!(without_comments(source), "a  \n d  \n#iChannel0 \"file://f.glsl\"\ng / h");
+        let commented = format!("/*\n#iChannel0 \"file://noise.png\"\n*/\n{PLAIN}");
+        translate(&commented, true).expect("a commented channel does not count");
+        let broken = commented.replace("at / iResolution.xy", "at / nothing.xy");
+        assert!(problem(&broken).contains("line 5: "), "{}", problem(&broken));
     }
 
     #[test]

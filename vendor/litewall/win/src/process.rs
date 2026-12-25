@@ -278,3 +278,81 @@ mod tests {
         assert!(b >= a);
     }
 }
+
+/// Runs a program that may hang or fill the memory, such as one that reads a downloaded file.
+/// Gives its exit status and what it wrote to stderr, or `TimedOut` when it had to be stopped.
+pub fn run_limited(
+    command: &mut std::process::Command,
+    time: std::time::Duration,
+    memory: usize,
+) -> std::io::Result<(std::process::ExitStatus, String)> {
+    use std::io::Read;
+    use std::os::windows::{io::AsRawHandle, process::CommandExt};
+    use windows::Win32::System::JobObjects::*;
+    use windows::Win32::Foundation::WAIT_OBJECT_0;
+    use windows::Win32::System::Threading::WaitForSingleObject;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_PROCESS_MEMORY
+        | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        // A crash ends the program without a report window.
+        | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+    limits.ProcessMemoryLimit = memory;
+    let job = unsafe { CreateJobObjectW(None, windows::core::PCWSTR::null()) }?;
+    let job = OwnedHandle::new(job).ok_or_else(std::io::Error::last_os_error)?;
+    unsafe {
+        SetInformationJobObject(
+            job.get(),
+            JobObjectExtendedLimitInformation,
+            (&raw const limits).cast(),
+            size_of_val(&limits) as u32,
+        )
+    }?;
+    let mut child = command
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    let process = HANDLE(child.as_raw_handle());
+    let assigned = unsafe { AssignProcessToJobObject(job.get(), process) };
+    // Read while it runs: a program that writes a lot would otherwise wait for a reader.
+    let stderr = child.stderr.take();
+    let reader = std::thread::spawn(move || {
+        let mut text = Vec::new();
+        let _ = stderr.map(|mut stderr| stderr.read_to_end(&mut text));
+        String::from_utf8_lossy(&text).into_owned()
+    });
+    let wait = u32::try_from(time.as_millis()).unwrap_or(u32::MAX - 1);
+    let ended = unsafe { WaitForSingleObject(process, wait) } == WAIT_OBJECT_0;
+    if !ended || assigned.is_err() {
+        let _ = child.kill();
+    }
+    let status = child.wait()?;
+    assigned?;
+    if !ended {
+        return Err(std::io::ErrorKind::TimedOut.into());
+    }
+    Ok((status, reader.join().unwrap_or_default()))
+}
+
+#[cfg(test)]
+mod limited_tests {
+    use super::*;
+    use std::process::Command;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_limited_program_reports_back_or_is_stopped() {
+        let run = |line: &str, time| {
+            run_limited(Command::new("cmd").args(["/c", line]), Duration::from_millis(time), 1 << 28)
+        };
+        let (status, text) = run("echo wrong 1>&2 & exit 2", 20_000).unwrap();
+        assert_eq!((status.code(), text.trim()), (Some(2), "wrong"));
+        let start = Instant::now();
+        let stopped = run("ping -n 30 127.0.0.1", 300).unwrap_err();
+        assert_eq!(stopped.kind(), std::io::ErrorKind::TimedOut);
+        assert!(start.elapsed() < Duration::from_secs(10));
+    }
+}

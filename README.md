@@ -109,7 +109,7 @@ Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstal
 ### New in 0.5.1
 
 - The title bar pill says why the wallpaper is paused ("Paused · fullscreen on this display", "Paused · paused by app rule") and lists each display on hover.
-- Library tiles wear a kind badge (Video, Scene, Shader, Web, GIF, Image) with the file's size on hover.
+- Library tiles wear a kind badge (Video, Scene, Web, GIF, Image) with the file's size on hover.
 - **Ctrl+K** opens the command palette beside **Ctrl+Shift+P**; typing a wallpaper's name lists it and Enter applies it. Adds Go to Displays and Mute / unmute sounds.
 - Deleting or clearing a playlist, removing a playlist item and Reset defaults leave a toast with an Undo for six seconds.
 - On the Displays page the Wallpapers card above the map is draggable: drop a wallpaper on a monitor to give it that display.
@@ -169,7 +169,7 @@ Real Wallpaper Engine scene: "Stray Feline" (Workshop 3085606089: 13 layers, 2 e
 ## Limits
 
 - No Workshop or community browser; sharing a setup means sending the media files with an exported setup file.
-- Shader files (`.glsl`, `.frag`) need a Shadertoy `mainImage` function and get `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iFrameRate`, `iMouse` and `iDate`. Textures, sound and extra passes (`iChannel0` to `iChannel3`) do not work yet.
+- Shader files (`.glsl`, `.frag`) need a Shadertoy `mainImage` function and get `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iFrameRate`, `iMouse` and `iDate`. `iChannel0` to `iChannel3` can read the sound or a helper shader; pictures, video, cube maps and the raw sound wave do not work yet.
 - App-type Wallpaper Engine projects do not run; web and scene projects do.
 - Built and tested on Windows 11 x64. On Windows 10 the studio falls back to the Solid look and has not been run on real Windows 10 hardware yet.
 

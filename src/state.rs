@@ -35,13 +35,17 @@ pub fn is_shader(path: &Path) -> bool {
 }
 
 /// The helper files a shader needs: the ones its `#iChannel0 "file://water.glsl"` lines name, and
-/// theirs. They belong in the same folder; the engine refuses any other place.
+/// theirs. They belong in the same folder, and may be missing.
 pub fn shader_helpers(shader: &Path) -> Vec<PathBuf> {
+    /// As in the engine: it reads no larger file, and at most this many.
+    const LARGEST: u64 = 512 * 1024;
+    const MOST: usize = 8;
     let mut found = vec![shader.to_path_buf()];
     let mut next = 0;
-    while next < found.len() {
-        let bytes = std::fs::read(&found[next]).unwrap_or_default();
-        for line in String::from_utf8_lossy(&bytes).lines() {
+    while next < found.len() && found.len() <= MOST {
+        let small = found[next].metadata().is_ok_and(|m| m.len() <= LARGEST);
+        let bytes = if small { std::fs::read(&found[next]).unwrap_or_default() } else { Vec::new() };
+        for line in String::from_utf8_lossy(&bytes).trim_start_matches('\u{feff}').lines() {
             let Some(rest) = line.trim_start().strip_prefix("#iChannel") else { continue };
             let Some(name) = rest.split('"').nth(1) else { continue };
             let name = name.strip_prefix("file://").unwrap_or(name);
@@ -49,8 +53,7 @@ pub fn shader_helpers(shader: &Path) -> Vec<PathBuf> {
             let helper = shader.with_file_name(name);
             if !name.contains(['/', '\\', ':'])
                 && is_shader(&helper)
-                && helper.is_file()
-                && !found.iter().any(|known| same_name(known, &helper))
+                && !is_listed(&found, &helper)
             {
                 found.push(helper);
             }
@@ -60,50 +63,66 @@ pub fn shader_helpers(shader: &Path) -> Vec<PathBuf> {
     found.split_off(1)
 }
 
-fn same_name(a: &Path, b: &Path) -> bool {
-    a.file_name().unwrap_or_default().eq_ignore_ascii_case(b.file_name().unwrap_or_default())
-}
-
-/// Whether `file` is in the list. Windows does not tell upper from lower case, so neither does this.
-pub fn is_listed(files: &[PathBuf], file: &Path) -> bool {
+/// Windows does not tell upper from lower case, so neither does this.
+fn is_listed(files: &[PathBuf], file: &Path) -> bool {
     files.iter().any(|known| known.as_os_str().eq_ignore_ascii_case(file))
 }
 
-/// Leaves out shaders that only help another shader in the list.
+/// Leaves out the shaders that only help another one in the list. When two name each other, both
+/// stay.
 pub fn without_helpers(files: &mut Vec<PathBuf>) {
+    let needs: Vec<(PathBuf, Vec<PathBuf>)> = files
+        .iter()
+        .filter(|file| is_shader(file))
+        .map(|file| (file.clone(), shader_helpers(file)))
+        .collect();
+    let is_helper = |file: &Path| needs.iter().any(|(_, helpers)| is_listed(helpers, file));
     let helpers: Vec<PathBuf> =
-        files.iter().filter(|file| is_shader(file)).flat_map(|file| shader_helpers(file)).collect();
+        needs.iter().filter(|(file, _)| !is_helper(file)).flat_map(|(_, h)| h.clone()).collect();
     files.retain(|file| !is_listed(&helpers, file));
 }
 
-/// Copies the helper files of `shader` into the library folder `dest`. When another shader there
-/// uses a different file of the same name, nothing is copied and that name is the error.
-pub fn copy_helpers(shader: &Path, dest: &Path) -> Result<(), String> {
+/// The name of the folder a shader with helpers gets in the library: `Rain-glsl` for `Rain.glsl`.
+/// There its helpers cannot get in the way of other files.
+fn shader_folder_name(shader: &Path) -> String {
+    let ext = shader.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+    format!("{}-{ext}", poster_stem(shader))
+}
+
+/// The folder in `library` that belongs to this shader alone, if it has one.
+fn shader_folder_in<'a>(library: &Path, shader: &'a Path) -> Option<&'a Path> {
+    let folder = shader.parent()?;
+    let own = folder.file_name()?.eq_ignore_ascii_case(shader_folder_name(shader));
+    (is_shader(shader) && own && folder.parent()? == library).then_some(folder)
+}
+
+pub fn shader_folder(shader: &Path) -> Option<&Path> {
+    shader_folder_in(&library_dir(), shader)
+}
+
+/// The shader that a library folder was made for.
+fn shader_in(folder: &Path) -> Option<PathBuf> {
+    let (stem, ext) = folder.file_name()?.to_str()?.rsplit_once('-')?;
+    let shader = folder.join(format!("{stem}.{ext}"));
+    (is_shader(&shader) && shader.is_file()).then_some(shader)
+}
+
+/// Copies a shader into `library`, with its helpers when it names any. Gives its new place.
+pub fn copy_shader(shader: &Path, library: &Path) -> std::io::Result<PathBuf> {
     let helpers = shader_helpers(shader);
-    let differs = |helper: &Path| {
-        let there = std::fs::read(dest.join(helper.file_name().unwrap_or_default()));
-        there.is_ok_and(|there| std::fs::read(helper).ok() != Some(there))
+    let folder = if helpers.is_empty() {
+        library.to_path_buf()
+    } else {
+        library.join(shader_folder_name(shader))
     };
-    let changed: Vec<&PathBuf> = helpers.iter().filter(|helper| differs(helper)).collect();
-    if !changed.is_empty() {
-        let entries = std::fs::read_dir(dest).into_iter().flatten().flatten();
-        let mut others: Vec<PathBuf> = entries.map(|e| e.path()).filter(|p| is_shader(p)).collect();
-        without_helpers(&mut others);
-        for other in others.iter().filter(|other| !same_name(other, shader)) {
-            for used in shader_helpers(other) {
-                if changed.iter().any(|helper| same_name(helper, &used)) {
-                    return Err(used.file_name().unwrap_or_default().to_string_lossy().into_owned());
-                }
-            }
-        }
+    std::fs::create_dir_all(&folder)?;
+    // A missing helper is no reason to stop: the engine names it when the shader is applied.
+    for file in helpers.iter().filter(|helper| helper.is_file()) {
+        std::fs::copy(file, folder.join(file.file_name().unwrap_or_default()))?;
     }
-    for helper in &helpers {
-        let target = dest.join(helper.file_name().unwrap_or_default());
-        if !helper.as_os_str().eq_ignore_ascii_case(&target) {
-            std::fs::copy(helper, target).map_err(|e| e.to_string())?;
-        }
-    }
-    Ok(())
+    let target = folder.join(shader.file_name().unwrap_or_default());
+    std::fs::copy(shader, &target)?;
+    Ok(target)
 }
 
 /// What the engine calls this file: "video", "image", "gif", "web" or "scene".
@@ -223,13 +242,10 @@ fn scan_library_inner(sync: bool) -> Vec<PathBuf> {
         .map(|entries| {
             entries
                 .filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| {
-                    p.is_file() && is_library_media(p) || is_web_project_dir(p) || is_scene_project_dir(p)
-                })
+                .filter_map(|p| if is_library_entry(&p) { Some(p) } else { shader_in(&p) })
                 .collect()
         })
         .unwrap_or_default();
-    without_helpers(&mut videos);
     videos.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
     if sync {
         sync_library_json(&videos);
@@ -1884,8 +1900,14 @@ pub fn poster_path(video: &Path) -> PathBuf {
                 return preview;
             }
         }
-        let host = if is_shader(video) { "shader" } else { "web" };
-        return dir().join("posters").join(format!("{host}-{}.png", poster_stem(video)));
+        // `Rain.glsl`, `Rain.frag` and a `Rain.glsl` in its own folder each have their picture.
+        let own = shader_folder(video).unwrap_or(video);
+        let name = if is_shader(video) {
+            format!("shader-{}.png", own.file_name().unwrap_or_default().to_string_lossy())
+        } else {
+            format!("web-{}.png", poster_stem(video))
+        };
+        return dir().join("posters").join(name);
     }
     if media_kind(video) != "video" {
         return video.to_path_buf();
@@ -2072,6 +2094,9 @@ pub fn poster_for(video: &Path) -> Result<String, String> {
         let dir = dir().join("posters");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let poster = poster_path(video);
+        // One at a time: whoever waited finds the picture done.
+        static DRAWING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _drawing = is_shader(video).then(|| DRAWING.lock());
         let stale = poster.metadata().map(|m| m.len() == 0).unwrap_or(true)
             || (is_shader(video) && shader_poster_is_old(video));
         // A shader that does not work gets the globe; applying it says what is wrong.
@@ -2204,7 +2229,7 @@ mod settings_tests {
     }
 
     #[test]
-    fn shader_helpers_stay_with_their_shader() {
+    fn shaders_with_helpers_get_their_own_folder() {
         let root = std::env::temp_dir().join(format!("rw-helpers-{}", std::process::id()));
         let (from, library) = (root.join("from"), root.join("library"));
         let write = |folder: &Path, name: &str, text: &str| {
@@ -2212,28 +2237,32 @@ mod settings_tests {
             std::fs::write(folder.join(name), text).unwrap();
             folder.join(name)
         };
-        let main = write(&from, "Rain.glsl", "#iChannel0 \"file://Water.glsl\"\n#iChannel1 \"audio\"");
+        let main = write(&from, "Rain.glsl", "\u{feff}#iChannel0 \"file://Water.glsl\"\n#iChannel1 \"audio\"");
         let water = write(&from, "water.glsl", "#iChannel0 \"self\"\n#iChannel1 \"file://./b.frag\"");
         let b = write(&from, "b.frag", "#iChannel0 \"file://water.glsl\"\n#iChannel1 \"file://../c.glsl\"");
         let plain = write(&from, "plain.glsl", "// nothing");
         assert_eq!(shader_helpers(&main).len(), 2);
-        let mut files = vec![b, main.clone(), plain.clone(), water];
+        let mut files = vec![b.clone(), main.clone(), plain.clone(), water.clone()];
         without_helpers(&mut files);
-        assert_eq!(files, [main.clone(), plain]);
+        assert_eq!(files, [main.clone(), plain.clone()]);
+        let mut circle = vec![b, water];
+        without_helpers(&mut circle);
+        assert_eq!(circle.len(), 2, "two that name each other do not disappear");
 
-        std::fs::create_dir_all(&library).unwrap();
-        assert_eq!(copy_helpers(&main, &library), Ok(()));
-        assert!(library.join("water.glsl").is_file() && library.join("b.frag").is_file());
-        // A new version of the same shader may replace its helpers.
-        write(&library, "Rain.glsl", "#iChannel0 \"file://water.glsl\"");
-        write(&from, "water.glsl", "// newer");
-        assert_eq!(copy_helpers(&main, &library), Ok(()));
-        // Another shader may not.
-        let other = root.join("other");
-        write(&other, "water.glsl", "// something else");
-        let snow = write(&other, "Snow.glsl", "#iChannel0 \"file://water.glsl\"");
-        assert_eq!(copy_helpers(&snow, &library), Err("water.glsl".into()));
-        assert_eq!(std::fs::read_to_string(library.join("water.glsl")).unwrap(), "// newer");
+        // A wallpaper of the user with the name of a helper stays what it is.
+        let own = write(&library, "water.glsl", "mine");
+        assert_eq!(copy_shader(&plain, &library).unwrap(), library.join("plain.glsl"));
+        let rain = copy_shader(&main, &library).unwrap();
+        assert_eq!(rain, library.join("Rain-glsl").join("Rain.glsl"));
+        assert_eq!(std::fs::read_to_string(&own).unwrap(), "mine");
+        assert!(rain.with_file_name("water.glsl").is_file() && rain.with_file_name("b.frag").is_file());
+        assert_eq!(shader_in(&library.join("Rain-glsl")), Some(rain.clone()));
+
+        // Removing deletes the folder of the shader itself and never another one.
+        assert_eq!(shader_folder_in(&library, &rain), rain.parent());
+        assert_eq!(shader_folder_in(&library, &own), None);
+        assert_eq!(shader_folder_in(&library, &rain.with_file_name("water.glsl")), None);
+        assert_eq!(shader_folder_in(&root, &rain), None);
         let _ = std::fs::remove_dir_all(&root);
     }
 

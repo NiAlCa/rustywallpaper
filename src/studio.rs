@@ -2780,6 +2780,18 @@ impl Studio {
         cx.notify();
     }
 
+    /// A toast with an explanation: it stays six seconds longer.
+    pub(crate) fn toast_to_read(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
+        self.toasts.push((text.into(), StdInstant::now() + Duration::from_secs(6)));
+        cx.notify();
+    }
+
+    /// The window keeps pictures in memory, also ones that have been drawn again since.
+    fn forget_picture(&self, video: &Path, cx: &mut Context<Self>) {
+        gpui::ImageSource::from(poster_path(video)).remove_asset(cx);
+        cx.notify();
+    }
+
     /// Marks a header command in flight (the Apply shimmer). Cleared by
     /// the command's own completion update.
     pub(crate) fn set_busy(&mut self, id: Option<&'static str>, cx: &mut Context<Self>) {
@@ -2928,6 +2940,7 @@ impl Studio {
             let fade_out = ((3.6 - age) / 0.4).clamp(0.0, 1.0);
             let card = div()
                 .id(("toast", i))
+                .max_w(px(440.))
                 .rounded(px(8.))
                 .border_1()
                 .border_color(p.divider)
@@ -3904,6 +3917,7 @@ impl Studio {
             None
         };
         // Poster decode and the engine call block for seconds: keep them off the UI thread.
+        let shader = state::is_shader(&video).then(|| video.clone());
         cx.spawn(async move |this, cx| {
             let (result, now) = cx
                 .background_executor()
@@ -3919,9 +3933,18 @@ impl Studio {
                 this.note = result.err();
                 if this.note.is_none() {
                     this.toast(crate::i18n::t("Wallpaper applied"), cx);
-                } else if let Some(problem) = this.note.clone() {
-                    // The engine says why, for example the line of a mistake in a shader.
-                    this.toast(problem, cx);
+                } else if let Some((_, problem)) =
+                    this.note.as_deref().and_then(|note| note.split_once("Shader: "))
+                {
+                    // The engine says why, for example the line of a mistake.
+                    let text = crate::i18n::tf(
+                        "This shader cannot be shown: {problem}",
+                        &[("problem", problem.to_string())],
+                    );
+                    this.toast_to_read(text, cx);
+                }
+                if let Some(shader) = &shader {
+                    this.forget_picture(shader, cx);
                 }
                 this.playing = now;
                 cx.notify();
@@ -4313,22 +4336,13 @@ impl Studio {
     /// the star leaves with it, and the library rescans. The caller
     /// (context menu) confirms first — this is the destructive verb.
     pub(crate) fn remove_from_library(&mut self, path: &Path, cx: &mut Context<Self>) {
-        let helpers = if state::is_shader(path) { state::shader_helpers(path) } else { Vec::new() };
         if path.is_dir() {
             let _ = std::fs::remove_dir_all(path);
+        } else if let Some(folder) = state::shader_folder(path) {
+            // The shader and its helpers.
+            let _ = std::fs::remove_dir_all(folder);
         } else {
             let _ = std::fs::remove_file(path);
-        }
-        // Helper files of a shader go with it, except those another shader still uses.
-        if !helpers.is_empty() {
-            let used: Vec<PathBuf> = scan_library()
-                .iter()
-                .filter(|other| state::is_shader(other) && !state::is_listed(&helpers, other))
-                .flat_map(|other| state::shader_helpers(other))
-                .collect();
-            for helper in helpers.iter().filter(|helper| !state::is_listed(&used, helper)) {
-                let _ = std::fs::remove_file(helper);
-            }
         }
         match crate::state::media_kind(path) {
             "video" => {
@@ -4599,30 +4613,25 @@ impl Studio {
             self.selected = Some(0);
         }
         // The engine draws the pictures of new and changed shaders, in the background.
-        let shaders: Vec<PathBuf> = self
-            .videos
-            .iter()
-            .filter(|v| state::is_shader(v) && state::shader_poster_is_old(v))
-            .cloned()
-            .collect();
+        let shaders: Vec<PathBuf> =
+            self.videos.iter().filter(|v| state::is_shader(v)).cloned().collect();
         if !shaders.is_empty() {
             cx.spawn(async move |this, cx| {
                 let drawn: Vec<PathBuf> = cx
                     .background_executor()
                     .spawn(async move {
                         shaders
-                            .iter()
-                            .filter(|shader| poster_for(shader).is_ok())
-                            .map(|shader| poster_path(shader))
+                            .into_iter()
+                            .filter(|shader| {
+                                state::shader_poster_is_old(shader) && poster_for(shader).is_ok()
+                            })
                             .collect()
                     })
                     .await;
-                let _ = this.update(cx, |_, cx| {
-                    // The window keeps pictures in memory, also ones that have changed since.
-                    for picture in drawn {
-                        gpui::ImageSource::from(picture).remove_asset(cx);
+                let _ = this.update(cx, |this, cx| {
+                    for shader in drawn {
+                        this.forget_picture(&shader, cx);
                     }
-                    cx.notify();
                 });
             })
             .detach();
@@ -4655,12 +4664,12 @@ impl Studio {
             return;
         }
         let dest = library_dir();
-        let mut refused = Vec::new();
         cx.spawn(async move |this, cx| {
-            let (copied, refused) = cx
+            let (copied, shaders) = cx
                 .background_executor()
                 .spawn(async move {
                     let mut n = 0;
+                    let mut shaders = Vec::new();
                     state::without_helpers(&mut files);
                     for f in &files {
                         let Some(name) = f.file_name() else { continue };
@@ -4669,10 +4678,15 @@ impl Studio {
                         let same = std::fs::canonicalize(f).ok() == std::fs::canonicalize(&target).ok()
                             && target.exists();
                         if !same {
-                            if state::is_shader(f)
-                                && let Err(helper) = state::copy_helpers(f, &dest)
-                            {
-                                refused.push((name.to_string_lossy().into_owned(), helper));
+                            if state::is_shader(f) {
+                                if let Ok(target) = state::copy_shader(f, &dest) {
+                                    n += 1;
+                                    // The copy keeps its old date, so the picture of a shader it
+                                    // replaces would look new enough.
+                                    let _ = std::fs::remove_file(poster_path(&target));
+                                    let _ = poster_for(&target);
+                                    shaders.push(target);
+                                }
                                 continue;
                             }
                             if f.is_dir() {
@@ -4685,16 +4699,12 @@ impl Studio {
                         }
                         let _ = poster_for(&target);
                     }
-                    (n, refused)
+                    (n, shaders)
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                for (name, helper) in refused {
-                    let text = crate::i18n::tf(
-                        "{name} was not added: another shader uses a different {helper}",
-                        &[("name", name), ("helper", helper)],
-                    );
-                    this.toast(text, cx);
+                for shader in &shaders {
+                    this.forget_picture(shader, cx);
                 }
                 this.note = if copied > 0 {
                     Some(crate::i18n::tf(
@@ -7039,6 +7049,7 @@ pub(crate) fn read_setup_file() -> Result<(Settings, usize), String> {
             let _ = std::fs::write(dir.join("favorites.json"), t);
         }
     }
+    let library = state::scan_library_fast();
     let missing = bundle
         .get("library_files")
         .and_then(|v| v.as_array())
@@ -7046,7 +7057,7 @@ pub(crate) fn read_setup_file() -> Result<(Settings, usize), String> {
             files
                 .iter()
                 .filter_map(|f| f.as_str())
-                .filter(|name| !state::library_dir().join(name).is_file())
+                .filter(|name| !library.iter().any(|p| p.file_name().is_some_and(|n| n == *name)))
                 .count()
         })
         .unwrap_or(0);

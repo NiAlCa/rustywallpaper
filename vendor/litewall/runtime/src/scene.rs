@@ -6,8 +6,9 @@
 
 use std::collections::BTreeMap;
 use std::num::NonZeroIsize;
-use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant, SystemTime};
 
 use frame_audio::{SceneSoundPlayer, SmtcMediaMonitor, WasapiLoopbackCapture};
 use frame_render::{
@@ -131,12 +132,48 @@ pub(crate) fn shader_error(error: RenderError) -> Error {
     })
 }
 
-/// Refuses a shader file that cannot be shown, before the current wallpaper is touched.
+/// Refuses a shader file that cannot be shown, before the current wallpaper is touched. A
+/// downloaded file may crash the translation, fill the memory or hang the graphics card, so it is
+/// first drawn small in a process of its own.
 pub(crate) fn check_shader(path: &std::path::Path) -> Result<()> {
-    if is_shader_path(&path.to_string_lossy()) {
-        ShaderWallpaper::check(path).map_err(shader_error)?;
+    /// The files of shaders that work, as they were then.
+    static WORKING: Mutex<Vec<Vec<(PathBuf, SystemTime)>>> = Mutex::new(Vec::new());
+    if !is_shader_path(&path.to_string_lossy()) {
+        return Ok(());
     }
-    Ok(())
+    let stamp = |file: PathBuf| {
+        let changed = file.metadata().and_then(|about| about.modified());
+        (file, changed.unwrap_or(SystemTime::UNIX_EPOCH))
+    };
+    let files: Vec<_> = ShaderWallpaper::files(path).into_iter().map(stamp).collect();
+    if WORKING.lock().unwrap().contains(&files) {
+        return Ok(());
+    }
+    let tried = std::env::current_exe().and_then(|engine| {
+        litewall_win::process::run_limited(
+            std::process::Command::new(engine).arg("--shader-preview").arg(path),
+            Duration::from_secs(10),
+            2 << 30,
+        )
+    });
+    match tried {
+        Ok((status, _)) if status.success() => {
+            let mut working = WORKING.lock().unwrap();
+            // An edited shader replaces its old self.
+            working.retain(|known| known[0].0 != files[0].0);
+            working.push(files);
+            Ok(())
+        }
+        Ok((status, text)) => Err(Error::new(match text.lines().last() {
+            // The engine's own words, see `main`.
+            Some(line) if status.code() == Some(2) => line.trim_start_matches("RustyWallpaper: "),
+            _ => "Shader: it is too complex for the engine",
+        })),
+        Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
+            Err(Error::new("Shader: it takes too long to draw"))
+        }
+        Err(error) => Err(Error::new(format!("Shader: it could not be tried out: {error}"))),
+    }
 }
 
 /// Shadertoy's `iDate`: year, month (from 0), day, seconds since midnight.
@@ -163,7 +200,8 @@ pub(crate) struct SceneSession {
     overrides: BTreeMap<String, serde_json::Value>,
     media_rev: u64,
     period: Duration,
-    elapsed: f32,
+    /// Seconds shown so far. An `f32` would stand still after a week.
+    elapsed: f64,
     last_frame: Instant,
     /// When the next frame is due. Advances by whole periods, so a late wake-up does not
     /// lower the frame rate.
@@ -224,6 +262,8 @@ fn build_renderer(
     overrides: &BTreeMap<String, serde_json::Value>,
 ) -> Result<Painter> {
     if is_shader_path(&path.to_string_lossy()) {
+        // The file may have changed since it was chosen.
+        check_shader(path)?;
         return ShaderWallpaper::load(gpu, path, format)
             .map(Painter::Shader)
             .map_err(shader_error);
@@ -315,6 +355,12 @@ impl SceneSession {
         let mut renderers = Vec::new();
         for path in &paths {
             let renderer = build_renderer(&gpu, path, format, (max_w, max_h), &BTreeMap::new())?;
+            if let Painter::Shader(shader) = &renderer {
+                for target in scene_targets.iter().filter(|t| path == Path::new(&t.assignment.path)) {
+                    let (width, height) = size_of(target);
+                    shader.prepare(&gpu, width, height).map_err(shader_error)?;
+                }
+            }
             renderers.push(renderer);
         }
         let mut surfaces = vec![SurfaceSlot {
@@ -422,14 +468,12 @@ impl SceneSession {
             let outputs = order.map(|index| (&self.surfaces[index].surface, cursor_on(index)));
             match renderer {
                 Painter::Scene(scene) => {
-                    SceneMonitorSurface::render_scene_frame(&self.gpu, scene, self.elapsed, outputs);
+                    SceneMonitorSurface::render_scene_frame(&self.gpu, scene, self.elapsed as f32, outputs);
                 }
                 Painter::Shader(shader) => {
                     shader.advance(self.elapsed, shader_date());
                     shader.set_pressed(self.button_down && self.cursor_over_desktop);
-                    for (surface, cursor) in outputs {
-                        surface.render_shader_frame(&self.gpu, shader, cursor);
-                    }
+                    SceneMonitorSurface::render_shader_frame(&self.gpu, shader, outputs);
                 }
             }
         }
@@ -599,13 +643,19 @@ impl SceneSession {
         }
     }
 
+    /// The graphics card was reset, by a driver update or a wallpaper that is too heavy. Nothing
+    /// this session draws arrives any more.
+    pub(crate) fn is_lost(&self) -> bool {
+        self.gpu.is_device_lost()
+    }
+
     pub(crate) fn tick(&mut self, now: Instant) {
         if self.paused {
             return;
         }
         let dt = now
             .saturating_duration_since(self.last_frame)
-            .as_secs_f32()
+            .as_secs_f64()
             .min(0.25);
         self.last_frame = now;
         self.next_due = next_due(self.next_due, now, self.period);

@@ -28,17 +28,13 @@ pub fn engine_path() -> Option<PathBuf> {
 
 /// Has the engine draw one frame of a shader file into `png`. False when it could not.
 pub fn shader_preview(shader: &Path, png: &Path) -> bool {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     engine_path().is_some_and(|exe| {
-        Command::new(exe)
-            .arg("--shader-preview")
-            .args([shader, png])
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success())
+        litewall_win::process::run_limited(
+            Command::new(exe).arg("--shader-preview").args([shader, png]),
+            Duration::from_secs(15),
+            2 << 30,
+        )
+        .is_ok_and(|(status, _)| status.success())
     })
 }
 

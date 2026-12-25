@@ -2,7 +2,7 @@
 //! monitor, after its helper shaders. This module is RustyWallpaper's own, not part of frame-rust.
 
 use std::cell::{Cell, RefCell};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use frame_audio::AudioSpectrumSnapshot;
 
@@ -24,7 +24,7 @@ const SOUND_SIZE: (u32, u32) = (512, 2);
 /// What changes from frame to frame, the same for every monitor.
 #[derive(Clone, Copy, Default)]
 struct Clock {
-    time: f32,
+    time: f64,
     delta: f32,
     /// Counts the frames of the wallpaper as a whole.
     tick: u64,
@@ -45,9 +45,33 @@ struct Canvas {
     pictures: Vec<[wgpu::TextureView; 2]>,
     /// Per pass: its inputs, and what it reads when the first or second picture is being drawn.
     passes: Vec<(wgpu::Buffer, [wgpu::BindGroup; 2])>,
+    turn: Turn,
+}
+
+/// Which frame a canvas shows.
+#[derive(Default)]
+struct Turn {
     /// Frames drawn at this size, from 1. Helpers often set themselves up in their first frame.
     frame: i32,
     tick: u64,
+}
+
+impl Turn {
+    /// Goes along to frame `tick` of the wallpaper. False when this size has drawn it already,
+    /// for another monitor.
+    fn step(&mut self, tick: u64) -> bool {
+        let new = self.tick != tick;
+        if new {
+            self.tick = tick;
+            self.frame = self.frame.wrapping_add(1);
+        }
+        new
+    }
+
+    /// The one of the two pictures of a helper that is drawn in this frame.
+    const fn picture(&self) -> usize {
+        (self.frame & 1) as usize
+    }
 }
 
 /// A shader file, ready to paint.
@@ -68,9 +92,10 @@ pub struct ShaderWallpaper {
 }
 
 impl ShaderWallpaper {
-    /// Says whether the file can be shown, and if not, why and on which line.
-    pub fn check(path: &Path) -> Result<()> {
-        shader_source::load(path).map(drop)
+    /// The shader file and every helper file it names.
+    #[must_use]
+    pub fn files(path: &Path) -> Vec<PathBuf> {
+        shader_source::files(path)
     }
 
     pub fn load(gpu: &GpuContext, path: &Path, format: wgpu::TextureFormat) -> Result<Self> {
@@ -82,7 +107,6 @@ impl ShaderWallpaper {
         } else {
             wgpu::TextureFormat::Rgba16Float
         };
-        let errors = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let module = |label, text: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some(label),
@@ -133,38 +157,35 @@ impl ShaderWallpaper {
         let animated = uses_sound
             || last > 0
             || uses_mouse
-            || ["iTime", "iFrame", "iDate"].into_iter().any(uses);
-        let passes = sources
-            .into_iter()
-            .enumerate()
-            .map(|(place, source)| {
-                let fragment = module("shader-wallpaper-fragment", source.wgsl);
-                let target = if place == last { format } else { helper_format };
-                let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                    label: Some("shader-wallpaper-pipeline"),
-                    layout: Some(&pipeline_layout),
-                    vertex: wgpu::VertexState {
-                        module: &vertex,
-                        entry_point: Some("main"),
-                        buffers: &[],
-                        compilation_options: wgpu::PipelineCompilationOptions::default(),
-                    },
-                    primitive: wgpu::PrimitiveState::default(),
-                    depth_stencil: None,
-                    multisample: wgpu::MultisampleState::default(),
-                    fragment: Some(wgpu::FragmentState {
-                        module: &fragment,
-                        entry_point: Some("main"),
-                        targets: &[Some(target.into())],
-                        compilation_options: wgpu::PipelineCompilationOptions::default(),
-                    }),
-                    multiview_mask: None,
-                    cache: None,
-                });
-                let samplers = source.channels.map(|channel| sampler(device, channel));
-                Pass { pipeline, channels: source.channels, samplers }
-            })
-            .collect();
+            || ["iTime", "iFrame", "iDate", "iChannelTime"].into_iter().any(uses);
+        let build = |(place, source): (usize, shader_source::Pass)| {
+            let fragment = module("shader-wallpaper-fragment", source.wgsl);
+            let target = if place == last { format } else { helper_format };
+            let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("shader-wallpaper-pipeline"),
+                layout: Some(&pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: &vertex,
+                    entry_point: Some("main"),
+                    buffers: &[],
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                },
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &fragment,
+                    entry_point: Some("main"),
+                    targets: &[Some(target.into())],
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                }),
+                multiview_mask: None,
+                cache: None,
+            });
+            let samplers = source.channels.map(|channel| sampler(device, channel));
+            Pass { pipeline, channels: source.channels, samplers }
+        };
+        let passes = guarded(device, || sources.into_iter().enumerate().map(build).collect())?;
         let sound = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("shader-wallpaper-sound"),
             size: extent(SOUND_SIZE),
@@ -176,9 +197,6 @@ impl ShaderWallpaper {
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
-        if let Some(error) = pollster::block_on(errors.pop()) {
-            return Err(RenderError::ShaderCompile(error.to_string()));
-        }
         let shader = Self {
             passes,
             layout,
@@ -231,14 +249,25 @@ impl ShaderWallpaper {
     }
 
     /// Moves on to the next frame. `date` is year, month (from 0), day, seconds since midnight.
-    pub fn advance(&self, time: f32, date: [f32; 4]) {
+    pub fn advance(&self, time: f64, date: [f32; 4]) {
         let before = self.clock.get();
         self.clock.set(Clock {
             time,
-            delta: (time - before.time).max(0.0),
+            delta: (time - before.time).max(0.0) as f32,
             tick: before.tick + 1,
             date,
         });
+    }
+
+    /// Makes what the helpers need for a monitor of this size. Done before the first frame, so
+    /// that too little graphics memory is an error and not a crash.
+    pub fn prepare(&self, gpu: &GpuContext, width: u32, height: u32) -> Result<()> {
+        let size = (width, height);
+        if self.canvases.borrow().iter().all(|canvas| canvas.size != size) {
+            let canvas = guarded(gpu.device(), || self.canvas(gpu, size))?;
+            self.canvases.borrow_mut().push(canvas);
+        }
+        Ok(())
     }
 
     /// Paints the current frame. `cursor` is its normalized position from the top left.
@@ -253,23 +282,18 @@ impl ShaderWallpaper {
         if cursor.is_some() {
             self.mouse.set(cursor);
         }
-        let size = (width, height);
+        if let Err(error) = self.prepare(gpu, width, height) {
+            tracing::error!(%error, "shader wallpaper");
+            return;
+        }
         let mut canvases = self.canvases.borrow_mut();
-        let known = canvases.iter().position(|canvas| canvas.size == size);
-        let index = known.unwrap_or_else(|| {
-            canvases.push(self.canvas(gpu, size));
-            canvases.len() - 1
-        });
-        let canvas = &mut canvases[index];
+        let Some(canvas) = canvases.iter_mut().find(|canvas| canvas.size == (width, height)) else {
+            return;
+        };
         let clock = self.clock.get();
         let last = self.passes.len() - 1;
-        // Another monitor of this size may have drawn this frame of the helpers already.
-        let first = if canvas.tick == clock.tick { last } else { 0 };
-        if first == 0 {
-            canvas.tick = clock.tick;
-            canvas.frame = canvas.frame.wrapping_add(1);
-        }
-        let turn = (canvas.frame & 1) as usize;
+        let first = if canvas.turn.step(clock.tick) { 0 } else { last };
+        let turn = canvas.turn.picture();
         let mut encoder = gpu
             .device()
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -280,7 +304,7 @@ impl ShaderWallpaper {
             let (uniforms, bindings) = &canvas.passes[place];
             let globals = globals(
                 clock,
-                canvas.frame,
+                canvas.turn.frame,
                 (width as f32, height as f32),
                 self.mouse.get(),
                 self.pressed.get(),
@@ -372,11 +396,12 @@ impl ShaderWallpaper {
                 (uniforms, bindings)
             })
             .collect();
-        Canvas { size, pictures, passes, frame: 0, tick: 0 }
+        Canvas { size, pictures, passes, turn: Turn::default() }
     }
 
-    /// Saves one frame of the shader at `path` as a PNG, `time` seconds in.
-    pub fn save_preview(path: &Path, png: &Path, size: (u32, u32), time: f32) -> Result<()> {
+    /// Draws the shader at `path` on a small picture and saves that as `png`, `time` seconds in.
+    /// Without `png` it only finds out whether the shader works.
+    pub fn save_preview(path: &Path, png: Option<&Path>, size: (u32, u32), time: f64) -> Result<()> {
         let config = crate::GpuContextConfig::default();
         let gpu = GpuContext::new(GpuContext::create_instance(config), None, config)?;
         let shader = Self::load(&gpu, path, wgpu::TextureFormat::Rgba8Unorm)?;
@@ -384,18 +409,58 @@ impl ShaderWallpaper {
         let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
         let target = create_offscreen_target(&gpu, size.0, size.1, usage);
         let view = target.create_view(&wgpu::TextureViewDescriptor::default());
-        // Helpers build on their previous frames, so they have to run up to the moment itself.
-        let frames = if shader.passes.len() > 1 { (time * 30.0) as u32 } else { 1 };
+        // Helpers build on their previous frames, so they have to run up to the moment itself. For
+        // a check, two frames use both pictures of every helper.
+        let frames = match png {
+            Some(_) if shader.passes.len() > 1 => (time * 30.0) as u32,
+            Some(_) => 1,
+            None => 2,
+        };
         for frame in 1..=frames {
-            shader.advance(time * frame as f32 / frames as f32, [2026.0, 0.0, 1.0, 43_200.0]);
+            let time = time * f64::from(frame) / f64::from(frames);
+            shader.advance(time, [2026.0, 0.0, 1.0, 43_200.0]);
             shader.render_to_view(&gpu, &view, size.0, size.1, None);
         }
         let rgba = read_back_rgba(&gpu, &target)?;
+        if gpu.is_device_lost() {
+            return Err(RenderError::ShaderCompile("the graphics card stopped drawing it".into()));
+        }
+        let Some(png) = png else { return Ok(()) };
+        let problem = |e: String| RenderError::Io(format!("save `{}`: {e}", png.display()));
+        // Written under another name first: the studio may be reading the old picture.
+        let part = png.with_extension("part");
         image::RgbaImage::from_raw(size.0, size.1, rgba)
-            .ok_or_else(|| RenderError::Io("preview size mismatch".into()))?
-            .save(png)
-            .map_err(|e| RenderError::Io(format!("save `{}`: {e}", png.display())))
+            .ok_or_else(|| problem("size mismatch".into()))?
+            .save_with_format(&part, image::ImageFormat::Png)
+            .map_err(|e| problem(e.to_string()))?;
+        std::fs::rename(&part, png).map_err(|e| problem(e.to_string()))
     }
+}
+
+/// Makes something on the graphics card. A driver may refuse a shader that is valid, or run out of
+/// memory; without this wgpu ends the whole program then.
+fn guarded<T>(device: &wgpu::Device, make: impl FnOnce() -> T) -> Result<T> {
+    use wgpu::ErrorFilter::{Internal, OutOfMemory, Validation};
+    let scopes = [Validation, OutOfMemory, Internal].map(|kind| device.push_error_scope(kind));
+    let made = make();
+    let errors = scopes.into_iter().rev().filter_map(|scope| pollster::block_on(scope.pop()));
+    match errors.collect::<Vec<_>>().into_iter().next() {
+        None => Ok(made),
+        Some(wgpu::Error::OutOfMemory { .. }) => {
+            Err(RenderError::ShaderCompile("there is not enough graphics memory for it".into()))
+        }
+        Some(error) => Err(RenderError::ShaderCompile(format!(
+            "the graphics driver refuses it: {}",
+            driver_words(&error.to_string())
+        ))),
+    }
+}
+
+/// The driver's own reason out of a long report: `...(12,3): error X3570: gradient ...`.
+fn driver_words(report: &str) -> &str {
+    let line = report.lines().find(|line| line.contains("error X"));
+    let reason = line.and_then(|line| line.split_once("error X")?.1.split_once(": "));
+    reason.map_or_else(|| report.lines().last().unwrap_or(report).trim(), |(_, reason)| reason.trim())
 }
 
 const fn extent((width, height): (u32, u32)) -> wgpu::Extent3d {
@@ -470,7 +535,7 @@ fn globals(
     let rate = if clock.delta > 0.0 { 1.0 / clock.delta } else { 0.0 };
     let [year, month, day, seconds] = clock.date;
     let rows = [
-        width, height, 1.0, clock.time,
+        width, height, 1.0, clock.time as f32,
         x, y, click_x, click_y,
         year, month, day, seconds,
         clock.delta, rate, f32::from_bits((frame - 1).max(0) as u32), 0.0,
@@ -480,7 +545,7 @@ fn globals(
         Some(Input::Pass(_)) => [width, height, 1.0, 0.0],
         None => [0.0; 4],
     });
-    let times = [clock.time; CHANNELS];
+    let times = [clock.time as f32; CHANNELS];
     let values = rows.into_iter().chain(resolutions.into_iter().flatten()).chain(times);
     let mut bytes = [0; GLOBALS_SIZE];
     for (place, value) in bytes.chunks_exact_mut(4).zip(values) {
@@ -513,6 +578,28 @@ mod tests {
         assert_eq!(&bytes[56..60], &0_i32.to_le_bytes(), "iFrame starts at 0");
         assert_eq!([value(20), value(21), value(22)], [512.0, 2.0, 1.0], "iChannelResolution[1]");
         assert_eq!(value(32), 2.0, "iChannelTime");
+    }
+
+    #[test]
+    fn monitors_of_one_size_share_a_frame() {
+        let mut turn = Turn::default();
+        assert!(turn.step(7), "the first monitor draws the helpers");
+        let drawn = turn.picture();
+        assert!(!turn.step(7), "the second one shows them");
+        assert_eq!((turn.frame, turn.picture()), (1, drawn));
+        assert!(turn.step(9), "a frame may be skipped while the monitor is covered");
+        assert_eq!((turn.frame, turn.picture()), (2, 1 - drawn));
+    }
+
+    #[test]
+    fn a_driver_report_is_cut_down_to_its_reason() {
+        let report = "Validation Error\n\nCaused by:\n  Shader(9,13-40): error X3570: gradient \
+                      instruction used in a loop with varying iteration\n more";
+        assert_eq!(
+            driver_words(report),
+            "gradient instruction used in a loop with varying iteration"
+        );
+        assert_eq!(driver_words("Internal Error\n  out of luck"), "out of luck");
     }
 
     #[test]

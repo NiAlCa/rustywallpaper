@@ -130,9 +130,11 @@ fn load_json_file(path: &str) -> Result<Json> {
 }
 
 fn run_cli(args: Vec<String>) -> Result<i32> {
-    // The studio's library picture of a shader. Needs no running engine and starts none.
-    if args.len() == 3 && args[0] == "--shader-preview" {
-        frame_render::ShaderWallpaper::save_preview(args[1].as_ref(), args[2].as_ref(), (480, 270), 4.0)
+    // The studio's library picture of a shader, or without a picture only a check whether the
+    // shader works. Needs no running engine and starts none.
+    if matches!(args.len(), 2 | 3) && args[0] == "--shader-preview" {
+        let png = args.get(2).map(std::path::Path::new);
+        frame_render::ShaderWallpaper::save_preview(args[1].as_ref(), png, (480, 270), 4.0)
             .map_err(scene::shader_error)?;
         return Ok(0);
     }
