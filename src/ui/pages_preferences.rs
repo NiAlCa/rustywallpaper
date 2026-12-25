@@ -1158,8 +1158,10 @@ impl Studio {
                     if let Some(v) = got {
                         this.startup_known =
                             Some(v.get("enabled").and_then(|e| e.as_bool()).unwrap_or(false));
+                        // Only an answer repaints. The paint asks while the state is
+                        // unknown, so repainting for a refusal would never end.
+                        cx.notify();
                     }
-                    cx.notify();
                 });
             })
             .detach();
