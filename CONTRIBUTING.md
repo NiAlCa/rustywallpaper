@@ -5,12 +5,15 @@ Windows. Here is what makes a pull request easy to take.
 
 ## Where to start
 
-- **Bugs and requests:** [open an issue](https://github.com/pham-noah/rustywallpaper/issues/new/choose).
-  Say what you were doing, what you expected and what the program did instead, with your
-  Windows version (Windows 10 or 11) and the RustyWallpaper version from Settings > About.
+- **Bugs and requests:** use [GitHub Issues](https://github.com/pham-noah/rustywallpaper/issues/new/choose)
+  for both. The bug report and feature request forms ask for what is needed: what you were
+  doing, what you expected and what the program did instead, with your Windows version
+  (Windows 10 or 11) and the RustyWallpaper version from Settings > About. Issues are where
+  work is tracked; something only mentioned in chat can be forgotten.
 - **Security problems:** do not open a public issue. Use GitHub's private vulnerability
   report on this repository.
-- **Chat:** [Discord](https://discord.gg/wj9ycNgHV6), in the RustyWallpaper channel.
+- **Chat:** [Discord](https://discord.gg/tz42eZyNtD) for questions, ideas and screenshots.
+  Anything that should change the program belongs in an issue as well.
 - **AI coding tools:** point your tool at [AGENTS.md](AGENTS.md) first. It carries the same
   rules written for it, and where the two differ AGENTS.md is the stricter one.
 
@@ -28,17 +31,26 @@ That produces `target\release\rustywallpaper.exe` (the studio) and
 `target\release\rustywallpaper-engine.exe` (the engine). Keep the two together: the studio
 starts the engine itself.
 
-The suites CI runs:
+## Checks on a pull request
+
+One GitHub Actions check runs on every pull request: **Build and test (Windows)**, from
+`.github/workflows/ci.yml`. It builds both programs and runs the same test suites you can
+run locally:
 
 ```
+cargo build --release -p rustywallpaper -p litewall-runtime
 cargo test -p litewall-core
 cargo test --release -p frame-web --lib
 ```
 
-CI runs the core tests with the `--skip` test argument for
-`playback_settings_validation_and_round_trip` (passed after cargo's `--` separator). That test
-is a known pre-existing failure: the engine defaults and the Balanced preset disagree on two
-fields. Leave it skipped in unrelated changes.
+CI runs the core tests with `--skip playback_settings_validation_and_round_trip` passed
+after cargo's `--` separator. That test is a known pre-existing failure: the engine defaults
+and the Balanced preset disagree on two fields. Leave it skipped in unrelated changes.
+
+`main` has a branch ruleset. Changes land through a pull request whose Build and test
+(Windows) check is green, and force pushes and branch deletion are blocked. Merge, squash
+and rebase are all allowed. The repository owner can bypass the ruleset for a release
+commit.
 
 ## Trying your change
 
