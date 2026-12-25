@@ -187,15 +187,24 @@ impl Studio {
                         .when(self.drop_target.as_deref() == Some(name.as_str()), |d| {
                             d.border_color(p.accent).bg(p.selection)
                         })
+                        // GPUI runs a drag-move listener on every element in the
+                        // tree, so the listener must test the pointer against
+                        // its own bounds; whichever handler ran last used to win
+                        // and the highlight landed on the wrong display.
                         .on_drag_move::<crate::WallpaperDrag>({
                             let name = name.clone();
                             cx.listener(
                                 move |this,
-                                      _: &DragMoveEvent<crate::WallpaperDrag>,
+                                      e: &DragMoveEvent<crate::WallpaperDrag>,
                                       _,
                                       cx| {
-                                    if this.drop_target.as_deref() != Some(name.as_str()) {
-                                        this.drop_target = Some(name.clone());
+                                    if e.bounds.contains(&e.event.position) {
+                                        if this.drop_target.as_deref() != Some(name.as_str()) {
+                                            this.drop_target = Some(name.clone());
+                                            cx.notify();
+                                        }
+                                    } else if this.drop_target.as_deref() == Some(name.as_str()) {
+                                        this.drop_target = None;
                                         cx.notify();
                                     }
                                 },
@@ -206,14 +215,37 @@ impl Studio {
                             let label = friendly_display_name(&name, idx, *primary);
                             cx.listener(move |this, drag: &crate::WallpaperDrag, _, cx| {
                                 this.drop_target = None;
+                                let video = drag.path.clone();
                                 this.settings.monitor_assignments.insert(
                                     name.clone(),
-                                    drag.path.to_string_lossy().into_owned(),
+                                    video.to_string_lossy().into_owned(),
                                 );
                                 save_settings(&this.settings);
-                                this.sync_monitor_assignments(cx);
-                                this.toast(crate::i18n::tf("Set on {label}", &[("label", format!("{}", label))]), cx);
-                                cx.notify();
+                                // The engine rejects an assignment whose poster
+                                // is not a picture, and the studio hands it the
+                                // video itself when no poster exists yet. A tile
+                                // dropped here may never have drawn in Installed,
+                                // so make its poster first, off the UI thread,
+                                // then hand the assignment to the engine.
+                                this.toast(
+                                    crate::i18n::tf(
+                                        "Set on {label}",
+                                        &[("label", format!("{}", label.clone()))],
+                                    ),
+                                    cx,
+                                );
+                                cx.spawn(async move |this, cx| {
+                                    cx.background_executor()
+                                        .spawn(async move {
+                                            let _ = crate::state::poster_for(&video);
+                                        })
+                                        .await;
+                                    let _ = this.update(cx, |this, cx| {
+                                        this.sync_monitor_assignments(cx);
+                                        cx.notify();
+                                    });
+                                })
+                                .detach();
                             })
                         })
                         .child(
@@ -600,108 +632,123 @@ impl Studio {
             h_flex().w_full().flex_wrap().gap_1().children(tiles).into_any_element()
         };
 
-        div()
-            .relative()
-            .flex_1()
-            .min_h_0()
+        // Scroll contract, as on Preferences and Performance: outer v_flex
+        // size_full -> relative flex_1 min_h_0 -> scroll body flex_1 min_h_0
+        // size_full overflow_y_scroll. The old shape (relative flex_1 wrapper,
+        // size_full scroll child, no outer column) left the scroll viewport
+        // unbounded, so the wheel had nowhere to land.
+        v_flex()
+            .size_full()
             .child(
                 div()
-                    .id("displays-body")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.engine_scroll)
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
                     .child(
-                        v_flex()
-                            .w_full()
-                            .max_w(px(1020.))
-                            .mx_auto()
-                            .px_5()
-                            .py_4()
-                            .gap_3()
+                        div()
+                            .id("displays-body")
+                            .flex_1()
+                            .min_h_0()
+                            .size_full()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.engine_scroll)
                             .child(
-                                v_flex()
-                                    .gap_0()
-                                    .child(
-                                        div()
-                                            .text_lg()
-                                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                                            .text_color(p.text)
-                                            .child(crate::i18n::t("Displays")),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_sm()
-                                            .text_color(p.text_secondary)
-                                            .child(crate::i18n::t("Pick the layout, then set each display's wallpaper below.")),
-                                    ),
-                            )
-                            .child(
-                                Self::card(
-                                    &p,
-                                    Some('\u{E7F4}'),
-                                    crate::i18n::t("Layout mode"),
-                                    "Per Display gives each monitor its own wallpaper. Clone puts the same one everywhere. Span spreads one across all displays.",
-                                    mode_row,
-                                ),
-                            )
-                            .child(
-                                Self::card(
-                                    &p,
-                                    Some('\u{E8B9}'),
-                                    "Wallpapers",
-                                    crate::i18n::t("Drag one onto a display below, or click one to pick it."),
-                                    drag_strip,
-                                ),
-                            )
-                            .child(
-                                div()
-                                    .w_full()
-                                    .p(px(13.))
-                                    .rounded(px(8.))
-                                    .border_1()
-                                    .border_color(p.border)
-                                    .bg(p.hover)
-                                    .child(
-                                v_flex()
-                                    .w_full()
-                                    .gap_1()
-                                    .child(div().w_full().flex().justify_center().child(canvas))
-                                    .child(
-                                        div()
-                                            .w_full()
-                                            .flex()
-                                            .justify_center()
-                                            .text_xs()
-                                            .text_color(p.text_secondary)
-                                            .child(crate::i18n::t("Drag a wallpaper from above onto a display; or set it on the card below.")),
-                                    )
-                                    .when(detected_only && !monitors.is_empty(), |d| {
-                                        d.child(
-                                            v_flex()
-                                                .w_full()
-                                                .gap_2()
-                                                .items_center()
-                                                .child(
-                                                    div()
-                                                        .text_xs()
-                                                        .text_color(p.text_secondary)
-                                                        .child(crate::i18n::t("These monitors come from the studio because the engine isn't hosting video right now. Assignments apply once a wallpaper is playing.")),
-                                                )
-                                                .child(Self::card_button(
-                                                    &p,
-                                                    "disp-apply-selected",
-                                                    crate::i18n::t("Apply selected wallpaper").into(),
-                                                    cx,
-                                                    |this, cx| this.apply(cx),
-                                                )),
+                            v_flex()
+                                .w_full()
+                                .max_w(px(1020.))
+                                .mx_auto()
+                                .px_5()
+                                .py_4()
+                                .gap_3()
+                                .child(
+                                    v_flex()
+                                        .gap_0()
+                                        .child(
+                                            div()
+                                                .text_lg()
+                                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                                .text_color(p.text)
+                                                .child(crate::i18n::t("Displays")),
                                         )
-                                    }),
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .text_color(p.text_secondary)
+                                                .child(crate::i18n::t("Pick the layout, then set each display's wallpaper below.")),
+                                        ),
+                                )
+                                .child(
+                                    Self::card(
+                                        &p,
+                                        Some('\u{E7F4}'),
+                                        crate::i18n::t("Layout mode"),
+                                        "Per Display gives each monitor its own wallpaper. Clone puts the same one everywhere. Span spreads one across all displays.",
+                                        mode_row,
+                                    ),
+                                )
+                                .child(
+                                    Self::card(
+                                        &p,
+                                        Some('\u{E8B9}'),
+                                        "Wallpapers",
+                                        crate::i18n::t("Drag one onto a display below, or click one to pick it."),
+                                        drag_strip,
+                                    ),
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .p(px(13.))
+                                        .rounded(px(8.))
+                                        .border_1()
+                                        .border_color(p.border)
+                                        .bg(p.hover)
+                                        .child(
+                                    v_flex()
+                                        .w_full()
+                                        .gap_1()
+                                        .child(div().w_full().flex().justify_center().child(canvas))
+                                        .child(
+                                            div()
+                                                .w_full()
+                                                .flex()
+                                                .justify_center()
+                                                .text_xs()
+                                                .text_color(p.text_secondary)
+                                                .child(crate::i18n::t("Drag a wallpaper from above onto a display; or set it on the card below.")),
+                                        )
+                                        .when(detected_only && !monitors.is_empty(), |d| {
+                                            d.child(
+                                                v_flex()
+                                                    .w_full()
+                                                    .gap_2()
+                                                    .items_center()
+                                                    .child(
+                                                        div()
+                                                            .text_xs()
+                                                            .text_color(p.text_secondary)
+                                                            .child(crate::i18n::t("These monitors come from the studio because the engine isn't hosting video right now. Assignments apply once a wallpaper is playing.")),
+                                                    )
+                                                    .child(Self::card_button(
+                                                        &p,
+                                                        "disp-apply-selected",
+                                                        crate::i18n::t("Apply selected wallpaper").into(),
+                                                        cx,
+                                                        |this, cx| this.apply(cx),
+                                                    )),
+                                            )
+                                        }),
+                                ),
+                                )
+                                .children(cards),
                             ),
-                            )
-                            .children(cards),
+                    )
+                    .child(
+                        Scrollbar::vertical(&self.engine_scroll)
+                            .id("displays-scrollbar")
+                            .mode(ScrollbarMode::Always),
                     ),
             )
-            .child(Scrollbar::vertical(&self.engine_scroll).id("displays-scrollbar").mode(ScrollbarMode::Always))
             .into_any_element()
     }
 }
