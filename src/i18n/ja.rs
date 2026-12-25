@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 833] = [
+pub static TEXT: [&str; 834] = [
     " （主要な）",
     " ・ 主要な",
     " ・有効",
@@ -590,6 +590,7 @@ pub static TEXT: [&str; 833] = [
     "セットアップは {path} にエクスポートされました",
     "インポートされたセットアップ",
     "セットアップがインポートされました。 {missing} {noun} バックアップ {verb} はこの PC 上にありません。",
+    "シェーダー",
     "共有",
     "切れ味",
     "ホイールの周りのすべての色をシフトします。",

@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 833] = [
+pub static TEXT: [&str; 834] = [
     " (primär)",
     " · Primär",
     " · aktiv",
@@ -590,6 +590,7 @@ pub static TEXT: [&str; 833] = [
     "Setup exportiert nach {path}",
     "Setup importiert",
     "Setup importiert. {missing} {noun} im Backup {verb} nicht auf diesem PC.",
+    "Shader",
     "Gemeinsam",
     "Schärfe",
     "Verschiebt alle Farben auf dem Farbrad.",

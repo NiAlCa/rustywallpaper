@@ -3919,6 +3919,9 @@ impl Studio {
                 this.note = result.err();
                 if this.note.is_none() {
                     this.toast(crate::i18n::t("Wallpaper applied"), cx);
+                } else if let Some(problem) = this.note.clone() {
+                    // The engine says why, for example the line of a mistake in a shader.
+                    this.toast(problem, cx);
                 }
                 this.playing = now;
                 cx.notify();
@@ -4582,6 +4585,26 @@ impl Studio {
         }
         if self.selected.is_none() && !self.videos.is_empty() {
             self.selected = Some(0);
+        }
+        // The engine draws the pictures of new shaders, in the background.
+        let shaders: Vec<PathBuf> = self
+            .videos
+            .iter()
+            .filter(|v| state::is_shader(v) && !poster_path(v).exists())
+            .cloned()
+            .collect();
+        if !shaders.is_empty() {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .spawn(async move {
+                        for shader in shaders {
+                            let _ = poster_for(&shader);
+                        }
+                    })
+                    .await;
+                let _ = this.update(cx, |_, cx| cx.notify());
+            })
+            .detach();
         }
         cx.notify();
     }

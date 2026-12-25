@@ -56,6 +56,12 @@ pub fn is_media_kind(kind: &str) -> bool {
     matches!(kind, "video" | "gif" | "image" | "web" | "scene")
 }
 
+/// True when `path` is a Shadertoy-style shader file. The scene host runs it.
+pub fn is_shader_path(path: &str) -> bool {
+    let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    matches!(ext.as_str(), "glsl" | "frag")
+}
+
 /// True when `path` is a Wallpaper Engine scene: a folder whose project.json
 /// type is scene, a folder holding a loose `scene.json`, or a `.pkg` archive.
 pub fn is_scene_path(path: &str) -> bool {
@@ -114,7 +120,7 @@ pub fn is_web_path(path: &str) -> bool {
 pub fn media_kind_for_path(path: &str) -> &'static str {
     if is_web_path(path) {
         "web"
-    } else if is_scene_path(path) {
+    } else if is_scene_path(path) || is_shader_path(path) {
         "scene"
     } else {
         infer_media_kind(path)
@@ -810,6 +816,8 @@ mod tests {
         assert_eq!(media_kind_for_path(&scene_dir.to_string_lossy()), "scene");
         assert!(is_media_kind("scene"));
         assert!(is_scene_path("C:\\w\\pack.pkg"));
+        assert_eq!(media_kind_for_path("C:\\w\\Waves.GLSL"), "scene");
+        assert_eq!(media_kind_for_path("C:\\w\\waves.frag"), "scene");
         assert!(!is_scene_path("C:\\w\\clip.mp4"));
         assert!(!is_scene_path(&plain.to_string_lossy()));
 

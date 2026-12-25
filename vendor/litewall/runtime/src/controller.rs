@@ -4105,6 +4105,7 @@ impl Controller {
                 !source.to_string_lossy().starts_with(r"\\") && source.exists(),
                 "Existing local assignment video",
             )?;
+            crate::scene::check_shader(&source)?;
             assignment.path = source.to_string_lossy().to_string();
             assignment.poster.clear();
             return Ok(assignment);
@@ -5014,6 +5015,7 @@ impl Controller {
                 !absolute.to_string_lossy().starts_with(r"\\") && absolute.exists(),
                 "local asset file required",
             )?;
+            crate::scene::check_shader(&absolute)?;
             candidate.path = absolute.to_string_lossy().to_string();
             candidate.poster = String::new();
         } else {

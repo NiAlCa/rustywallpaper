@@ -25,12 +25,21 @@ pub(crate) const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "bmp", "webp", "t
 /// Web wallpapers: a single .html file runs in the engine's WebView2 host.
 pub(crate) const WEB_EXTS: &[&str] = &["html", "htm"];
 
+/// Shadertoy-style shader files. The engine's scene host runs them, so their kind is "scene".
+pub(crate) const SHADER_EXTS: &[&str] = &["glsl", "frag"];
+
+pub fn is_shader(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| SHADER_EXTS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
 /// What the engine calls this file: "video", "image", "gif", "web" or "scene".
 pub fn media_kind(path: &Path) -> &'static str {
     crate::media_jobs::media_kind_for_path(path)
 }
 
-/// A file the studio offers as a wallpaper: video, still image or GIF.
+/// A file the studio offers as a wallpaper: video, still image, GIF, web page or shader.
 pub fn is_library_media(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
@@ -39,6 +48,7 @@ pub fn is_library_media(path: &Path) -> bool {
             VIDEO_EXTS.contains(&e.as_str())
                 || IMAGE_EXTS.contains(&e.as_str())
                 || WEB_EXTS.contains(&e.as_str())
+                || SHADER_EXTS.contains(&e.as_str())
         })
         .unwrap_or(false)
 }
@@ -781,6 +791,12 @@ pub fn make_light_copy(src: &Path, opts: LightenOpts) -> Result<PathBuf, String>
 /// The poster the engine should use for `video`: the generated PNG beside the
 /// library when present, else the video path itself (always a real file).
 pub fn poster_path_for(video: &Path) -> String {
+    if is_shader(video) {
+        // Runs on the interface thread too, so it never has the engine draw a missing picture.
+        let poster = poster_path(video);
+        let picture = if poster.is_file() { &poster } else { video };
+        return picture.to_string_lossy().into_owned();
+    }
     if matches!(media_kind(video), "web" | "scene") {
         return poster_for(video).unwrap_or_else(|_| video.to_string_lossy().into_owned());
     }
@@ -997,6 +1013,7 @@ pub fn library_kind(path: &Path) -> &'static str {
         Some("gif") => "GIF",
         Some("png" | "jpg" | "jpeg" | "webp" | "bmp") => "Image",
         Some("html" | "htm") => "Web",
+        Some("glsl" | "frag") => "Shader",
         _ => "Video",
     }
 }
@@ -1010,6 +1027,7 @@ pub fn kind_badge(path: &Path) -> &'static str {
         "image" => "Image",
         "gif" => "GIF",
         "web" => "Web",
+        "scene" if is_shader(path) => "Shader",
         "scene" => "Scene",
         _ => "Video",
     }
@@ -1793,7 +1811,8 @@ pub fn poster_path(video: &Path) -> PathBuf {
                 return preview;
             }
         }
-        return dir().join("posters").join(format!("web-{}.png", poster_stem(video)));
+        let host = if is_shader(video) { "shader" } else { "web" };
+        return dir().join("posters").join(format!("{host}-{}.png", poster_stem(video)));
     }
     if media_kind(video) != "video" {
         return video.to_path_buf();
@@ -1970,11 +1989,14 @@ pub fn poster_for(video: &Path) -> Result<String, String> {
         let dir = dir().join("posters");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let poster = poster_path(video);
+        let modified = |path: &Path| path.metadata().and_then(|m| m.modified()).ok();
         let stale = poster
             .metadata()
             .map(|m| m.len() == 0)
-            .unwrap_or(true);
-        if stale {
+            .unwrap_or(true)
+            || (is_shader(video) && modified(&poster) < modified(video));
+        // A shader that does not work gets the globe; applying it says what is wrong.
+        if stale && !(is_shader(video) && crate::engine::shader_preview(video, &poster)) {
             write_web_poster(&poster)?;
         }
         return Ok(poster.to_string_lossy().into_owned());

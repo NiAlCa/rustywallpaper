@@ -1745,7 +1745,7 @@ struct ViewKey {
     pointers: [[f32; 2]; 2],
 }
 
-fn create_offscreen_target(
+pub(crate) fn create_offscreen_target(
     gpu: &GpuContext,
     width: u32,
     height: u32,
@@ -1769,7 +1769,7 @@ fn create_offscreen_target(
 }
 
 /// Reads an `Rgba8Unorm` texture back as tightly packed RGBA8 pixels.
-fn read_back_rgba(gpu: &GpuContext, target: &wgpu::Texture) -> Result<Vec<u8>> {
+pub(crate) fn read_back_rgba(gpu: &GpuContext, target: &wgpu::Texture) -> Result<Vec<u8>> {
     let extent = target.size();
     let (w, h) = (extent.width, extent.height);
     let unpadded_bpr = w * 4;
@@ -7208,6 +7208,20 @@ impl SceneMonitorSurface {
         }
         if let Some((monitor, frame)) = lead {
             monitor.present(gpu, frame);
+        }
+    }
+
+    /// Shows the current frame of a shader wallpaper on this monitor.
+    pub fn render_shader_frame(
+        &self,
+        gpu: &GpuContext,
+        shader: &crate::ShaderWallpaper,
+        cursor: Option<(f32, f32)>,
+    ) {
+        if let Ok(frame) = self.acquire(gpu) {
+            let (width, height) = (self.config.width, self.config.height);
+            shader.render_to_view(gpu, &frame.view, width, height, cursor);
+            self.present(gpu, frame);
         }
     }
 

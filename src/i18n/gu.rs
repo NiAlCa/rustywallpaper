@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 833] = [
+pub static TEXT: [&str; 834] = [
     " (પ્રાથમિક)",
     " · પ્રાઇમરી",
     " · સક્રિય",
@@ -590,6 +590,7 @@ pub static TEXT: [&str; 833] = [
     "સેટઅપ {path} પર નિકાસ કર્યું",
     "સેટઅપ આયાત કર્યું",
     "સેટઅપ આયાત કર્યું. {missing} {noun} બેકઅપમાં {verb} આ PC પર નથી.",
+    "શેડર",
     "શેર કરેલ",
     "તીક્ષ્ણતા",
     "વ્હીલની આસપાસના તમામ રંગોને શિફ્ટ કરે છે.",

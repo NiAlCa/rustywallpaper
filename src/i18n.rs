@@ -21,7 +21,7 @@ mod ml;
 mod gu;
 
 /// The English strings, sorted so `t` can binary-search them.
-static KEYS: [&str; 833] = [
+static KEYS: [&str; 834] = [
     " (primary)",
     " · Primary",
     " · live",
@@ -611,6 +611,7 @@ static KEYS: [&str; 833] = [
     "Setup exported to {path}",
     "Setup imported",
     "Setup imported. {missing} {noun} in the backup {verb} not on this PC.",
+    "Shader",
     "Shared",
     "Sharpness",
     "Shifts all colours around the wheel.",

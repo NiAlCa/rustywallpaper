@@ -11,10 +11,10 @@ use std::time::{Duration, Instant};
 
 use frame_audio::{SceneSoundPlayer, SmtcMediaMonitor, WasapiLoopbackCapture};
 use frame_render::{
-    GpuContext, GpuContextConfig, SceneAssetSource, SceneMonitorSurface, SceneQualityConfig,
-    SceneRenderer,
+    GpuContext, GpuContextConfig, RenderError, SceneAssetSource, SceneMonitorSurface, SceneQualityConfig,
+    SceneRenderer, ShaderWallpaper,
 };
-use litewall_core::config::Config;
+use litewall_core::config::{is_shader_path, Config};
 use litewall_core::{Error, Result};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle,
@@ -77,10 +77,75 @@ fn over_desktop(x: i32, y: i32) -> bool {
     )
 }
 
+/// What paints a monitor: a Wallpaper Engine scene or a single shader file.
+enum Painter {
+    Scene(Box<SceneRenderer>),
+    Shader(ShaderWallpaper),
+}
+
+impl Painter {
+    fn is_static(&self) -> bool {
+        match self {
+            Self::Scene(scene) => scene.is_strictly_static(),
+            Self::Shader(shader) => shader.is_static(),
+        }
+    }
+
+    fn needs_cursor_tracking(&self) -> bool {
+        match self {
+            Self::Scene(scene) => scene.needs_cursor_tracking(),
+            Self::Shader(shader) => shader.uses_mouse(),
+        }
+    }
+}
+
+fn scenes(painters: &[Painter]) -> impl Iterator<Item = &SceneRenderer> {
+    painters.iter().filter_map(|painter| match painter {
+        Painter::Scene(scene) => Some(&**scene),
+        Painter::Shader(_) => None,
+    })
+}
+
+fn sound_specs(painters: &mut [Painter]) -> Vec<Vec<frame_audio::SoundLayerSpec>> {
+    painters
+        .iter_mut()
+        .filter_map(|painter| match painter {
+            Painter::Scene(scene) => Some(scene.take_sound_specs()),
+            Painter::Shader(_) => None,
+        })
+        .filter(|specs| !specs.is_empty())
+        .collect()
+}
+
+pub(crate) fn shader_error(error: RenderError) -> Error {
+    Error::new(match error {
+        RenderError::ShaderCompile(problem) => format!("Shader: {problem}"),
+        other => format!("Shader: {other}"),
+    })
+}
+
+/// Refuses a shader file that cannot be shown, before the current wallpaper is touched.
+pub(crate) fn check_shader(path: &std::path::Path) -> Result<()> {
+    if is_shader_path(&path.to_string_lossy()) {
+        ShaderWallpaper::check(path).map_err(shader_error)?;
+    }
+    Ok(())
+}
+
+/// Shadertoy's `iDate`: year, month (from 0), day, seconds since midnight.
+fn shader_date() -> [f32; 4] {
+    let now = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+    let seconds = f32::from(now.wHour) * 3600.0
+        + f32::from(now.wMinute) * 60.0
+        + f32::from(now.wSecond)
+        + f32::from(now.wMilliseconds) / 1000.0;
+    [f32::from(now.wYear), f32::from(now.wMonth) - 1.0, f32::from(now.wDay), seconds]
+}
+
 /// Field order matters: surfaces and renderers drop before the GPU context.
 pub(crate) struct SceneSession {
     surfaces: Vec<SurfaceSlot>,
-    renderers: Vec<SceneRenderer>,
+    renderers: Vec<Painter>,
     sound: Option<SceneSoundPlayer>,
     audio: Option<WasapiLoopbackCapture>,
     media: Option<SmtcMediaMonitor>,
@@ -150,7 +215,12 @@ fn build_renderer(
     format: wgpu::TextureFormat,
     viewport: (u32, u32),
     overrides: &BTreeMap<String, serde_json::Value>,
-) -> Result<SceneRenderer> {
+) -> Result<Painter> {
+    if is_shader_path(&path.to_string_lossy()) {
+        return ShaderWallpaper::load(gpu, path, format)
+            .map(Painter::Shader)
+            .map_err(shader_error);
+    }
     let assets = SceneAssetSource::open(path, None)
         .map_err(|e| Error::new(format!("scene wallpaper: {e}")))?
         .with_user_property_overrides(overrides.clone());
@@ -161,6 +231,7 @@ fn build_renderer(
         Some(viewport),
         SceneQualityConfig::default(),
     )
+    .map(|scene| Painter::Scene(Box::new(scene)))
     .map_err(|e| Error::new(format!("scene wallpaper: {e}")))
 }
 
@@ -257,14 +328,11 @@ impl SceneSession {
         }
         let volume = (config.settings.audio.volume as f32 / 100.0).clamp(0.0, 1.0);
         let muted = config.settings.audio.muted;
-        let uses_audio = renderers.iter().any(SceneRenderer::uses_audio);
-        let uses_media = renderers.iter().any(SceneRenderer::uses_media);
+        let uses_audio = scenes(&renderers).any(SceneRenderer::uses_audio);
+        let uses_media = scenes(&renderers).any(SceneRenderer::uses_media);
         let mut sound = None;
-        for renderer in &mut renderers {
-            let specs = renderer.take_sound_specs();
-            if !specs.is_empty() {
-                sound = Some(SceneSoundPlayer::start(specs, volume, muted));
-            }
+        for specs in sound_specs(&mut renderers) {
+            sound = Some(SceneSoundPlayer::start(specs, volume, muted));
         }
         let audio = uses_audio.then(WasapiLoopbackCapture::start);
         let media = uses_media.then(SmtcMediaMonitor::start);
@@ -299,7 +367,7 @@ impl SceneSession {
         // Loading leaves QuickJS garbage and the pages it touched behind; drop the garbage
         // and hand the pages back now, as frame-tools does after its load, instead of
         // carrying them until the engine's next idle trim.
-        for renderer in &session.renderers {
+        for renderer in scenes(&session.renderers) {
             renderer.run_script_gc();
         }
         litewall_win::process::trim_working_set();
@@ -309,7 +377,7 @@ impl SceneSession {
     /// All renderers of this session show the same frame forever unless their
     /// window or settings change (`SceneRenderer::is_strictly_static`).
     fn strictly_static(&self) -> bool {
-        self.renderers.iter().all(SceneRenderer::is_strictly_static)
+        self.renderers.iter().all(Painter::is_static)
     }
 
     /// After a paint of a strictly static scene: let the GPU finish, hand the
@@ -345,7 +413,18 @@ impl SceneSession {
                 continue;
             }
             let outputs = order.map(|index| (&self.surfaces[index].surface, cursor_on(index)));
-            SceneMonitorSurface::render_scene_frame(&self.gpu, renderer, self.elapsed, outputs);
+            match renderer {
+                Painter::Scene(scene) => {
+                    SceneMonitorSurface::render_scene_frame(&self.gpu, scene, self.elapsed, outputs);
+                }
+                Painter::Shader(shader) => {
+                    shader.advance(self.elapsed, shader_date());
+                    shader.set_pressed(self.button_down && self.cursor_over_desktop);
+                    for (surface, cursor) in outputs {
+                        surface.render_shader_frame(&self.gpu, shader, cursor);
+                    }
+                }
+            }
         }
     }
 
@@ -354,6 +433,9 @@ impl SceneSession {
     pub(crate) fn apply_user_properties(&mut self, props: BTreeMap<String, serde_json::Value>) {
         self.overrides = props;
         for index in 0..self.paths.len() {
+            if matches!(self.renderers[index], Painter::Shader(_)) {
+                continue;
+            }
             let path = self.paths[index].clone();
             if let Ok(renderer) = build_renderer(
                 &self.gpu,
@@ -368,21 +450,18 @@ impl SceneSession {
         // A rebuilt renderer may carry new sound layers; the old player holds
         // decoded tracks from the old ones, so it is replaced whole.
         let mut sound = None;
-        for renderer in &mut self.renderers {
-            let specs = renderer.take_sound_specs();
-            if !specs.is_empty() {
-                sound = Some(SceneSoundPlayer::start(
-                    specs,
-                    self.volume,
-                    self.muted || self.paused,
-                ));
-            }
+        for specs in sound_specs(&mut self.renderers) {
+            sound = Some(SceneSoundPlayer::start(
+                specs,
+                self.volume,
+                self.muted || self.paused,
+            ));
         }
         self.sound = sound;
-        if self.audio.is_none() && self.renderers.iter().any(SceneRenderer::uses_audio) {
+        if self.audio.is_none() && scenes(&self.renderers).any(SceneRenderer::uses_audio) {
             self.audio = Some(WasapiLoopbackCapture::start());
         }
-        if self.media.is_none() && self.renderers.iter().any(SceneRenderer::uses_media) {
+        if self.media.is_none() && scenes(&self.renderers).any(SceneRenderer::uses_media) {
             self.media = Some(SmtcMediaMonitor::start());
             self.media_rev = 0;
         }
@@ -452,8 +531,8 @@ impl SceneSession {
     /// Samples the cursor and feeds cursor scripts / pointer buttons. Runs at
     /// frame cadence; only does work when a renderer asks for cursor input.
     fn update_cursor(&mut self) {
-        let track = self.renderers.iter().any(SceneRenderer::needs_cursor_tracking);
-        let buttons = self.renderers.iter().any(SceneRenderer::needs_pointer_buttons);
+        let track = self.renderers.iter().any(Painter::needs_cursor_tracking);
+        let buttons = scenes(&self.renderers).any(SceneRenderer::needs_pointer_buttons);
         if !track && !buttons {
             return;
         }
@@ -485,13 +564,15 @@ impl SceneSession {
         self.cursor_over_desktop = desktop;
         let Some((index, nx, ny)) = normalized else {
             if buttons && was_down && !down {
-                for renderer in &self.renderers {
+                for renderer in scenes(&self.renderers) {
                     renderer.set_pointer_buttons(false, false);
                 }
             }
             return;
         };
-        let renderer = &self.renderers[self.surfaces[index].renderer];
+        let Painter::Scene(renderer) = &self.renderers[self.surfaces[index].renderer] else {
+            return;
+        };
         if buttons {
             let pressed = down && !was_down;
             renderer.set_pointer_buttons(down && desktop, pressed && desktop);
@@ -524,19 +605,19 @@ impl SceneSession {
         self.elapsed += dt;
         if let Some(audio) = &self.audio {
             let snapshot = audio.snapshot();
-            for renderer in &self.renderers {
+            for renderer in scenes(&self.renderers) {
                 renderer.set_audio_spectrum(snapshot);
             }
         }
         if let Some(media) = &self.media {
             if let Some(snapshot) = media.snapshot_if_changed(&mut self.media_rev) {
-                for renderer in &self.renderers {
+                for renderer in scenes(&self.renderers) {
                     renderer.dispatch_media(&snapshot);
                 }
             }
         }
         let mut triggers = 0usize;
-        for renderer in &self.renderers {
+        for renderer in scenes(&self.renderers) {
             for trigger in renderer.take_sound_triggers() {
                 triggers += 1;
                 if let Some(sound) = &mut self.sound {

@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 833] = [
+pub static TEXT: [&str; 834] = [
     " （基本的）",
     " · 主螢幕",
     " · 生效中",
@@ -590,6 +590,7 @@ pub static TEXT: [&str; 833] = [
     "設定匯出至{path}",
     "設定已導入",
     "設定已導入。 {missing} {noun} 備份的{verb} 不在這台PC 上。",
+    "著色器",
     "共享",
     "清晰度",
     "改變色輪周圍的所有顏色。",

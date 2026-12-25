@@ -130,6 +130,12 @@ fn load_json_file(path: &str) -> Result<Json> {
 }
 
 fn run_cli(args: Vec<String>) -> Result<i32> {
+    // The studio's library picture of a shader. Needs no running engine and starts none.
+    if args.len() == 3 && args[0] == "--shader-preview" {
+        frame_render::ShaderWallpaper::save_preview(args[1].as_ref(), args[2].as_ref(), (480, 270), 4.0)
+            .map_err(scene::shader_error)?;
+        return Ok(0);
+    }
     let command = command_from_args(&args, load_json_file)?;
     if command.verb == "help" {
         println!("RustyWallpaper beta: --set-video LOCAL.mp4 --poster FRAME.png [--fit fill|fit|stretch] [--run-for 1..3600]\n--set-image IMAGE | --start | --pause | --resume | --stop | --restore | --status | --diagnostics | --fix-fit\n--fix-fit sets the Windows wallpaper fit to Fill when a global Span fit blocks motion (it changes the fit for all displays).");

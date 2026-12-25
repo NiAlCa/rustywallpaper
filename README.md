@@ -84,7 +84,7 @@ Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstal
 
 ## What it does
 
-- **Choose wallpapers.** Video, still images, GIFs, web pages and Wallpaper Engine `.pkg` scenes. Add them with **+ Add** or drop files or folders on the window; they stay in `%LOCALAPPDATA%\RustyWallpaper\library`.
+- **Choose wallpapers.** Video, still images, GIFs, web pages, Shadertoy-style shaders and Wallpaper Engine `.pkg` scenes. Add them with **+ Add** or drop files or folders on the window; they stay in `%LOCALAPPDATA%\RustyWallpaper\library`.
 - **Apply and arrange.** Put the selected wallpaper on screen with **Apply**. Each display can have its own wallpaper or playlist, with **Clone** and **Span** modes too.
 - **Tune playback.** Fit, fill, stretch and centre; playback speed; crossfade or circle-reveal transitions; five visual adjustments; audio; frame rate cap; pause rules; day/night wallpaper; accent colour.
 - **Use widgets.** 31 desktop widgets, including clocks, world time and an equalizer. Choose the shared layout or a wallpaper's own, then edit a widget's preview and position.
@@ -109,7 +109,7 @@ Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstal
 ### New in 0.5.1
 
 - The title bar pill says why the wallpaper is paused ("Paused · fullscreen on this display", "Paused · paused by app rule") and lists each display on hover.
-- Library tiles wear a kind badge (Video, Scene, Web, GIF, Image) with the file's size on hover.
+- Library tiles wear a kind badge (Video, Scene, Shader, Web, GIF, Image) with the file's size on hover.
 - **Ctrl+K** opens the command palette beside **Ctrl+Shift+P**; typing a wallpaper's name lists it and Enter applies it. Adds Go to Displays and Mute / unmute sounds.
 - Deleting or clearing a playlist, removing a playlist item and Reset defaults leave a toast with an Undo for six seconds.
 - On the Displays page the Wallpapers card above the map is draggable: drop a wallpaper on a monitor to give it that display.
@@ -169,6 +169,7 @@ Real Wallpaper Engine scene: "Stray Feline" (Workshop 3085606089: 13 layers, 2 e
 ## Limits
 
 - No Workshop or community browser; sharing a setup means sending the media files with an exported setup file.
+- Shader files (`.glsl`, `.frag`) need a Shadertoy `mainImage` function and get `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iFrameRate`, `iMouse` and `iDate`. Textures, sound and extra passes (`iChannel0` to `iChannel3`) do not work yet.
 - App-type Wallpaper Engine projects do not run; web and scene projects do.
 - Built and tested on Windows 11 x64. On Windows 10 the studio falls back to the Solid look and has not been run on real Windows 10 hardware yet.
 

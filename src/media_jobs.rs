@@ -316,7 +316,7 @@ pub fn media_kind_for_path(path: &Path) -> &'static str {
     match ext.as_str() {
         "gif" => "gif",
         "html" | "htm" => "web",
-        "pkg" => "scene",
+        "pkg" | "glsl" | "frag" => "scene",
         "png" | "jpg" | "jpeg" | "bmp" | "webp" | "tif" | "tiff" => "image",
         _ => "video",
     }

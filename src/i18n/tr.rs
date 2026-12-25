@@ -1,6 +1,6 @@
 // UI strings in the same sorted order as KEYS in ../i18n.rs.
 
-pub static TEXT: [&str; 833] = [
+pub static TEXT: [&str; 834] = [
     " (birincil)",
     " · Birincil",
     " · etkin",
@@ -590,6 +590,7 @@ pub static TEXT: [&str; 833] = [
     "Ayar dışa aktarıldı: {path}",
     "Ayar içe aktarıldı",
     "Kurulum içe aktarıldı. Yedekteki {missing} {noun} bu PC'de yok.",
+    "Shader",
     "Paylaşılan",
     "Keskinlik",
     "Tüm renkleri renk çemberi boyunca kaydırır.",
