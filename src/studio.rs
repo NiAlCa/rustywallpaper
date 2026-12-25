@@ -1136,43 +1136,6 @@ impl Studio {
             }
         });
 
-        // The selector hotkey and tray icon belong to the resident
-        // stub now (spawned in main): it registers Win+T itself and
-        // signals our selector event. This poll only watches for
-        // that event — and for the boot `--selector` case, below.
-        let mut hk_fail_key: Option<String> = None;
-        cx.spawn_in(window, async move |this, cx| loop {
-            cx.background_executor().timer(Duration::from_millis(50)).await;
-            // The resident owns Win+T and the tray now; it signals
-            // this process's named events (see the watcher in new()).
-            // All that remains here is surfacing a taken chord.
-            // Surface a failed hotkey registration once per distinct
-            // failure set: a taken chord must not fail silently.
-            let failed: Vec<String> = hotkey::registration_status()
-                .into_iter()
-                .filter(|(_, ok)| !*ok)
-                .map(|(label, _)| label)
-                .collect();
-            if !failed.is_empty() {
-                let key = failed.join(",");
-                if hk_fail_key != Some(key.clone()) {
-                    hk_fail_key = Some(key);
-                    let _ = this.update_in(cx, |this, _, cx| {
-                        this.toast(
-                            crate::i18n::tf(
-                                "Couldn't register {names}. Another app is using it.",
-                                &[("names", failed.join(", "))],
-                            ),
-                            cx,
-                        );
-                    });
-                }
-            } else {
-                hk_fail_key = None;
-            }
-        })
-        .detach();
-
         // First paint must not stat every video + rewrite
         // library.json synchronously: list names now, sync off-thread.
         let videos = crate::state::scan_library_fast();
@@ -5122,7 +5085,7 @@ impl Studio {
                                         d.text_color(p.text_tertiary)
                                             .child(crate::i18n::tf(
                                                 "Search wallpapers · {key}",
-                                                &[("key", format!("{}", hotkey::label()))],
+                                                &[("key", format!("{}", hotkey::LABEL))],
                                             ))
                                     })
                                     .when(!self.selector_query.is_empty(), |d| {

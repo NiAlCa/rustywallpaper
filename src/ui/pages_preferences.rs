@@ -1333,7 +1333,7 @@ impl Studio {
                             ],
                         ),
                     ),
-                    ("selector", format!("{}", crate::hotkey::label())),
+                    ("selector", format!("{}", crate::hotkey::LABEL)),
                 ],
             ),
             vec![

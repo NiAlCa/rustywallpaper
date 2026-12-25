@@ -1,13 +1,12 @@
 //! Global hotkeys for the wallpaper selector, anywhere on the desktop.
-//! `RegisterHotKey` is per-thread, so a dedicated thread owns the
-//! registrations and pumps its own message queue. The user binding
+//! The resident registers them on its own message window, so a hit
+//! arrives as `WM_HOTKEY` in the loop it already runs. The user binding
 //! (Preferences) always lives alongside the baked-in fallbacks
 //! (`Win+T` default, `Ctrl+Alt+W` fallback) so the selector stays reachable whatever
-//! the field holds. A hit goes through a channel; the studio polls it
-//! from its background timer.
+//! the field holds.
 
-use std::sync::mpsc::{channel, Receiver};
-use std::sync::{Mutex, OnceLock};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS};
 
 /// Baked-in bindings that always live, whatever the user sets.
 /// Win+W is NOT here: Windows 11 owns it (Widgets panel), so binds
@@ -18,26 +17,7 @@ pub const ALWAYS: [&str; 2] = ["Win+T", "Ctrl+Alt+W"];
 pub const LABEL: &str = "Win+T";
 pub const DEFAULT_LABEL: &str = "Win+T";
 
-static HITS: OnceLock<Mutex<Receiver<()>>> = OnceLock::new();
-static WANTED: OnceLock<Mutex<String>> = OnceLock::new();
-/// (binding label, registered?) for every effective binding, so the
-/// studio can say "Win+T is taken by another app" instead of the
-/// hotkey silently doing nothing.
-static STATUS: OnceLock<Mutex<Vec<(String, bool)>>> = OnceLock::new();
-
 const ID_BASE: i32 = 0x5257; // "RW"
-
-/// The current effective label (user binding, else the default).
-pub fn label() -> String {
-    if let Some(m) = WANTED.get() {
-        if let Ok(v) = m.lock() {
-            if !v.trim().is_empty() {
-                return v.clone();
-            }
-        }
-    }
-    LABEL.to_string()
-}
 
 /// Parses `Ctrl+Alt+Shift+W`-style text into (modifiers, vk).
 /// Returns `None` for shapes RegisterHotKey cannot take (function
@@ -77,23 +57,6 @@ pub fn parse(text: &str) -> Option<(u32, u32)> {
     }
 }
 
-/// Per-binding registration outcomes (label, ok) from the last
-/// (re-)registration pass. Empty before the thread first runs.
-pub fn registration_status() -> Vec<(String, bool)> {
-    STATUS
-        .get()
-        .and_then(|m| m.lock().ok())
-        .map(|v| (*v).clone())
-        .unwrap_or_default()
-}
-
-fn set_status(v: Vec<(String, bool)>) {
-    let cell = STATUS.get_or_init(|| Mutex::new(Vec::new()));
-    if let Ok(mut s) = cell.lock() {
-        *s = v;
-    }
-}
-
 /// Effective bindings: the user combo (if it parses) plus ALWAYS.
 pub fn bindings(user: &str) -> Vec<(u32, u32)> {
     let mut out: Vec<(u32, u32)> = Vec::new();
@@ -110,108 +73,32 @@ pub fn bindings(user: &str) -> Vec<(u32, u32)> {
     out
 }
 
-/// Sets the user binding; the hotkey thread re-registers live.
-pub fn set_user_binding(text: &str) {
-    let cell = WANTED.get_or_init(|| Mutex::new(String::new()));
-    if let Ok(mut v) = cell.lock() {
-        *v = text.to_string();
-    }
-}
+/// The chords registered for a window, each with the id it was registered under.
+#[derive(Default)]
+pub struct Registered(Vec<(i32, (u32, u32))>);
 
-fn wanted() -> String {
-    WANTED
-        .get()
-        .and_then(|m| m.lock().ok())
-        .map(|v| (*v).clone())
-        .unwrap_or_default()
-}
-
-/// Registers the hotkeys once. Safe to call more than once.
-pub fn start(user: &str) {
-    set_user_binding(user);
-    let (tx, rx) = channel::<()>();
-    if HITS.set(Mutex::new(rx)).is_err() {
-        return;
-    }
-    let _ = std::thread::Builder::new()
-        .name("rw-hotkey".into())
-        .spawn(move || unsafe {
-            use windows::Win32::UI::Input::KeyboardAndMouse::{
-                RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS,
-            };
-            use windows::Win32::UI::WindowsAndMessaging::{
-                PeekMessageW, PM_REMOVE, WM_HOTKEY, MSG,
-            };
-
-            let mut registered: Vec<(u32, u32)> = Vec::new();
-            let mut labels: Vec<String> = Vec::new();
-            let mut msg = MSG::default();
-            loop {
-                let user = wanted();
-                let cur = bindings(&user);
-                // Labels for status: the user binding first, then the
-                // baked-in ones in ALWAYS order.
-                let mut cur_labels: Vec<String> = Vec::new();
-                let mut seen: Vec<(u32, u32)> = Vec::new();
-                if let Some(b) = parse(&user) {
-                    cur_labels.push(if user.trim().is_empty() { LABEL.to_string() } else { user.trim().to_string() });
-                    seen.push(b);
-                }
-                for a in ALWAYS {
-                    if let Some(b) = parse(a) {
-                        if !seen.contains(&b) {
-                            cur_labels.push(a.to_string());
-                            seen.push(b);
-                        }
-                    }
-                }
-                if cur != registered {
-                    for (i, _) in registered.iter().enumerate() {
-                        let _ = UnregisterHotKey(None, ID_BASE + i as i32);
-                    }
-                    // Only successes are recorded as registered — a
-                    // failed bind (another app owns the chord) must
-                    // retry next pass instead of looking done.
-                    let mut next_registered: Vec<(u32, u32)> = Vec::new();
-                    let mut next_labels: Vec<String> = Vec::new();
-                    let mut status_out: Vec<(String, bool)> = Vec::new();
-                    for (i, (m, v)) in cur.iter().enumerate() {
-                        let ok = RegisterHotKey(None, ID_BASE + i as i32, HOT_KEY_MODIFIERS(*m), *v).is_ok();
-                        status_out.push((
-                            cur_labels.get(i).cloned().unwrap_or_else(|| "?".into()),
-                            ok,
-                        ));
-                        if ok {
-                            next_registered.push((*m, *v));
-                            next_labels.push(cur_labels.get(i).cloned().unwrap_or_default());
-                        }
-                    }
-                    registered = next_registered;
-                    labels = next_labels;
-                    set_status(status_out);
-                }
-                // Drain the thread queue, then poll for a preference change.
-                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
-                    if msg.message == WM_HOTKEY
-                        && (ID_BASE..ID_BASE + 8).contains(&(msg.wParam.0 as i32))
-                    {
-                        let _ = tx.send(());
-                    }
-                }
-                std::thread::sleep(std::time::Duration::from_millis(200));
+impl Registered {
+    /// Brings the registrations in line with the user's binding. False while another
+    /// app owns one of the chords: the caller tries again later.
+    pub fn apply(&mut self, hwnd: HWND, user: &str) -> bool {
+        let wanted = bindings(user);
+        self.0.retain(|(id, chord)| {
+            let keep = wanted.contains(chord);
+            if !keep {
+                let _ = unsafe { UnregisterHotKey(Some(hwnd), *id) };
             }
+            keep
         });
-}
-
-/// True when any binding fired since the last call.
-pub fn take() -> bool {
-    let mut fired = false;
-    if let Some(rx) = HITS.get() {
-        if let Ok(rx) = rx.lock() {
-            while rx.try_recv().is_ok() {
-                fired = true;
+        for chord in &wanted {
+            if self.0.iter().any(|(_, have)| have == chord) {
+                continue;
+            }
+            let id = (ID_BASE..).find(|id| self.0.iter().all(|(used, _)| used != id)).unwrap_or(ID_BASE);
+            let (modifiers, key) = *chord;
+            if unsafe { RegisterHotKey(Some(hwnd), id, HOT_KEY_MODIFIERS(modifiers), key) }.is_ok() {
+                self.0.push((id, *chord));
             }
         }
+        self.0.len() == wanted.len()
     }
-    fired
 }
