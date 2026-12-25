@@ -31,7 +31,7 @@ const IC: [char; 32] = [
     '\u{E71A}', // palette-ish paint — accent (block? warm-up)
     '\u{E8D2}', // Aa — font (text case)
     '\u{E8CE}', // text size (font size glyph family)
-    '\u{E7B9}', // animations (motion)
+    '\u{E9A1}', // animations (cycle arrows); E7B9 is in neither icon font
     '\u{E8FF}', // transition (slide show)
     '\u{E799}', // pause behaviour (video)
     '\u{E8B7}', // focus (eye? focus)
@@ -40,7 +40,7 @@ const IC: [char; 32] = [
     '\u{E945}', // adaptive (gauge)
     '\u{E767}', // audio (speaker fill family)
     '\u{E895}', // startup (launch rocket family)
-    '\u{E7E5}', // pause apps (window list)
+    '\u{E7C4}', // pause apps (window list)
     '\u{E76E}', // hotkeys (keyboard)
     '\u{E7E8}', // day/night (brightness)
     '\u{E8F1}', // monitors (devices)
@@ -50,7 +50,7 @@ const IC: [char; 32] = [
     '\u{E8FC}', // downloads (sources)
     '\u{E8B2}', // volume
     '\u{E8EE}', // reset
-    '\u{E7B0}', // fullscreen
+    '\u{E740}', // fullscreen
     '\u{E8A7}', // speed
     '\u{E9E9}', // quality
     '\u{E8E4}', // globe

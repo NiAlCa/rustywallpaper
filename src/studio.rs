@@ -79,14 +79,15 @@ const FITS: [Fit; 4] = [Fit::Fill, Fit::Fit, Fit::Stretch, Fit::Center];
 const LIGHTEN_SETTLE_MS: u64 = 1800;
 
 
-/// A Segoe Fluent glyph at `size` px (the font Windows ships; crisp at every size, no
-/// asset loading — the same zero-I/O approach rustyfiles uses for its symbols).
+/// A Segoe icon glyph at `size` px from the font this Windows ships (Fluent Icons on
+/// Windows 11, MDL2 Assets on Windows 10; crisp at every size, no asset loading — the
+/// same zero-I/O approach rustyfiles uses for its symbols).
 fn glyph(code: char, size: f32, color: gpui::Hsla) -> AnyElement {
     div()
         .flex()
         .items_center()
         .justify_center()
-        .font_family("Segoe Fluent Icons")
+        .font_family(crate::ui_font::icon_family())
         .text_size(px(size))
         .text_color(color)
         .child(code.to_string())

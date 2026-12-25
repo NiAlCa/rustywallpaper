@@ -56,6 +56,25 @@ pub fn prepare(family: &str, cx: &App) {
     }
 }
 
+/// The icon font this Windows actually has. Windows 11 ships Segoe Fluent
+/// Icons; Windows 10 only has Segoe MDL2 Assets, and asking for the
+/// missing family draws every symbol as an empty box (issue #1). The two
+/// fonts share the codepoints the studio uses. Checked once from the font
+/// file, the same way `default_family` checks SegUIVar.ttf.
+pub fn icon_family_in(fonts_dir: &std::path::Path) -> &'static str {
+    if fonts_dir.join("SegoeIcons.ttf").exists() {
+        "Segoe Fluent Icons"
+    } else {
+        "Segoe MDL2 Assets"
+    }
+}
+
+/// `icon_family_in` for the system fonts folder, resolved once.
+pub fn icon_family() -> &'static str {
+    static FAMILY: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+    FAMILY.get_or_init(|| icon_family_in(std::path::Path::new(r"C:\Windows\Fonts")))
+}
+
 /// RustyFiles' default story: Segoe UI Variable Text when the
 /// variable font file is installed, else the system UI font. The
 /// file check is the point — never an `all_font_names` probe.

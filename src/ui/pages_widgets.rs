@@ -554,7 +554,7 @@ impl Studio {
                             .rounded(px(6.))
                             .text_color(if w.enabled { p.accent } else { muted })
                             .hover(|s| s.bg(hover))
-                            .child(glyph(if w.enabled { '\u{E7B8}' } else { '\u{E7B9}' }, 14., if w.enabled { p.accent } else { muted }))
+                            .child(glyph(if w.enabled { '\u{E7B3}' } else { '\u{E7ED}' }, 14., if w.enabled { p.accent } else { muted }))
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 if let Some(c) = this.widgets_cfg.as_mut() {
                                     if let Some(inst) = c.widgets.iter_mut().find(|x| x.uid == uid_vis) {
