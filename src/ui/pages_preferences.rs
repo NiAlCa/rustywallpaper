@@ -1782,185 +1782,449 @@ impl Studio {
             }
         }
 
-        // ---- assemble, filtered by preferences_tab -------------------
+        // ---- assemble by page ---------------------------------------
+        // Every card is filed under one page of `preferences_nav`; the
+        // rail, the page cards and the search box all read that table.
+        use crate::ui::preferences_nav as nav;
+
+        let accent_card = Self::card(
+            &p,
+            Some(IC[1]),
+            crate::i18n::t("Accent colour"),
+            crate::i18n::t("Brand mark, selection and Apply follow instantly."),
+            accent_body,
+        );
+        let font_card = Self::card(
+            &p,
+            Some(IC[2]),
+            crate::i18n::t("UI font"),
+            crate::i18n::t("Default is Segoe UI Variable Text. Inal Sans loads only when chosen."),
+            font_body,
+        );
+        let textsize_card = Self::card(
+            &p,
+            Some(IC[3]),
+            crate::i18n::t("Text size"),
+            crate::i18n::t("Scales every label in the studio."),
+            textsize_body,
+        );
+        let anim_card = Self::card(
+            &p,
+            Some(IC[4]),
+            "Animations",
+            crate::i18n::t("System follows Windows' Animation effects."),
+            anim_body,
+        );
+        let transition_card = Self::card(
+            &p,
+            Some(IC[5]),
+            "Transition",
+            crate::i18n::t("Fade or a circle reveal between wallpapers. Reveal length is below."),
+            v_flex().w_full().gap_2().children([
+                transition_row,
+                transition_time_row,
+            ]).into_any_element(),
+        );
+        let performance_card = Self::card(
+            &p,
+            Some(IC[0]),
+            crate::i18n::t("Live cost"),
+            crate::i18n::t("Numbers, charts and what the engine costs right now."),
+            Self::card_button(&p, "pref-go-performance", crate::i18n::t("Open Performance").into(), cx, |this, cx| {
+                this.page = crate::layout::PAGE_PERFORMANCE;
+                cx.notify();
+            }),
+        );
+        let build = litewall_win::session::windows_build();
+        let theme_word = if self.p.dark { "dark" } else { "light" };
+        let material_word = if self.glass_shown {
+            "glass"
+        } else if self.p.dark {
+            "dark"
+        } else {
+            "light"
+        };
+        let setup = crate::diagnostics::setup_line(
+            build >= 22000,
+            build,
+            std::env::consts::ARCH,
+            material_word,
+            theme_word,
+            "en",
+        );
+        let bug_url = crate::diagnostics::bug_report_url_with(
+            crate::updater::CURRENT_VERSION,
+            &setup,
+        );
+        let feature_url = crate::diagnostics::feature_request_url_with(
+            crate::updater::CURRENT_VERSION,
+        );
+        let logs_card = Self::card(
+            &p,
+            Some(IC[18]),
+            crate::i18n::t("Log files"),
+            "studio.log keeps warnings and errors and rotates at 1 MB, crash.log keeps crashes with a backtrace, and glass.log keeps HyperGlass attach and poll lines. They stay in the RustyWallpaper folder on this PC.",
+            Self::card_button(&p, "pref-open-logs", "Open log folder".into(), cx, |_, cx| {
+                crate::state::open_folder(&crate::diagnostics::state_dir());
+                cx.notify();
+            }),
+        );
+        let report_card = Self::card(
+            &p,
+            Some(IC[19]),
+            crate::i18n::t("Report a problem"),
+            "Opens the GitHub issue form with your RustyWallpaper version and Windows details filled in. You see and can change every field before posting; log files are not attached for you.",
+            h_flex()
+                .gap_2()
+                .child(Self::card_button(
+                    &p,
+                    "pref-report-bug",
+                    crate::i18n::t("Report a bug").into(),
+                    cx,
+                    move |this, cx| {
+                        Self::open_url(&bug_url);
+                        this.toast(crate::i18n::t("Opened the GitHub bug form in your browser"), cx);
+                    },
+                ))
+                .child(Self::card_button(
+                    &p,
+                    "pref-report-idea",
+                    crate::i18n::t("Suggest a feature").into(),
+                    cx,
+                    move |this, cx| {
+                        Self::open_url(&feature_url);
+                        this.toast(crate::i18n::t("Opened the GitHub feature form in your browser"), cx);
+                    },
+                ))
+                .into_any_element(),
+        );
+
+        let mut page_cards: Vec<Vec<AnyElement>> =
+            (0..nav::PAGES.len()).map(|_| Vec::new()).collect();
+        let slot = |id: &str| nav::page_index(id).expect("preferences_nav has the page");
+        page_cards[slot("theme")] = vec![accent_card, font_card, textsize_card];
+        page_cards[slot("motion")] = vec![anim_card, transition_card];
+        let mut playback = self.perf_playback_cards(cx);
+        playback.push(performance_card);
+        page_cards[slot("performance")] = playback;
+        page_cards[slot("lighten")] = vec![lighten_card];
+        page_cards[slot("audio")] = vec![audio_card];
+        page_cards[slot("desktop")] = vis_cards;
+        let mut sources = vec![we_library_card];
+        sources.extend(we_extra);
+        page_cards[slot("sources")] = sources;
+        page_cards[slot("hotkeys")] = vec![hk_automation_card];
+        page_cards[slot("daynight")] = vec![daynight_card];
+        let mut pause = vec![pause_apps_card];
+        pause.extend(self.perf_pause_rule_cards(cx));
+        page_cards[slot("pause")] = pause;
+        page_cards[slot("startup")] = vec![startup_card];
+        page_cards[slot("updates")] = vec![update_card];
+        page_cards[slot("diagnostics")] = vec![logs_card, report_card, reset_card];
+        page_cards[slot("backup")] = vec![setup_card];
+        page_cards[slot("links")] = link_rows;
+
+        // ---- the rail and the pane ----------------------------------
+        let query = self.pref_query.read(cx).value().trim().to_string();
+        let searching = !query.is_empty();
+        let hits = nav::search(&query, |k| crate::i18n::t(k).to_string());
+        let cat_ix = self.pref_cat.min(nav::CATS.len() - 1);
+        let open_page = self.pref_page.filter(|&pi| pi < nav::PAGES.len() && !searching);
+        let rail_cat = match open_page {
+            Some(pi) => nav::PAGES[pi].cat,
+            None => cat_ix,
+        };
+
+        // The scroll pane's children are the scroll targets: item 0 is the
+        // heading and each card follows at `1 + card index`, so a search
+        // hit can bring its card to the top of the pane.
         let mut body: Vec<AnyElement> = Vec::new();
-        match self.preferences_tab {
-            1 => {
-                body.push(Self::section(&p, crate::i18n::t("Automation")));
-                body.push(hk_automation_card);
-                body.push(daynight_card);
-                body.push(Self::section(&p, "Pause"));
-                body.push(pause_apps_card);
-            }
-            2 => {
-                body.push(Self::section(&p, crate::i18n::t("Profiles & sources")));
-                body.push(we_library_card);
-                body.extend(we_extra);
-                body.extend(link_rows);
-                body.push(Self::section(&p, "Backup"));
-                body.push(setup_card);
-            }
-            _ => {
-                body.push(Self::section(&p, crate::i18n::t("Appearance")));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[1]),
-                    crate::i18n::t("Accent colour"),
-                    crate::i18n::t("Brand mark, selection and Apply follow instantly."),
-                    accent_body,
-                ));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[2]),
-                    crate::i18n::t("UI font"),
-                    crate::i18n::t("Default is Segoe UI Variable Text. Inal Sans loads only when chosen."),
-                    font_body,
-                ));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[3]),
-                    crate::i18n::t("Text size"),
-                    crate::i18n::t("Scales every label in the studio."),
-                    textsize_body,
-                ));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[4]),
-                    "Animations",
-                    crate::i18n::t("System follows Windows' Animation effects."),
-                    anim_body,
-                ));
-                body.push(Self::section(&p, crate::i18n::t("Playback")));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[0]),
-                    crate::i18n::t("Frame rate, size and memory"),
-                    crate::i18n::t("Quality presets, frame rate, render size, waiting frames and pause rules live on Performance, next to the live numbers."),
-                    Self::card_button(&p, "pref-go-performance", crate::i18n::t("Open Performance").into(), cx, |this, cx| {
-                        this.page = crate::layout::PAGE_PERFORMANCE;
-                        cx.notify();
-                    }),
-                ));
-                body.push(lighten_card);
-                body.push(Self::card(
-                    &p,
-                    Some(IC[5]),
-                    "Transition",
-                    crate::i18n::t("Fade or a circle reveal between wallpapers. Reveal length is below."),
-                    v_flex().w_full().gap_2().children([
-                        transition_row,
-                        transition_time_row,
-                    ]).into_any_element(),
-                ));
-                body.push(audio_card);
-                body.push(Self::section(&p, crate::i18n::t("Show on desktop")));
-                body.extend(vis_cards);
-                body.push(Self::section(&p, "Startup"));
-                body.push(startup_card);
-                body.push(Self::section(&p, "Updates"));
-                body.push(update_card);
-                let build = litewall_win::session::windows_build();
-                let theme_word = if self.p.dark { "dark" } else { "light" };
-                let material_word = if self.glass_shown {
-                    "glass"
-                } else if self.p.dark {
-                    "dark"
-                } else {
-                    "light"
-                };
-                let setup = crate::diagnostics::setup_line(
-                    build >= 22000,
-                    build,
-                    std::env::consts::ARCH,
-                    material_word,
-                    theme_word,
-                    "en",
-                );
-                let bug_url = crate::diagnostics::bug_report_url_with(
-                    crate::updater::CURRENT_VERSION,
-                    &setup,
-                );
-                let feature_url = crate::diagnostics::feature_request_url_with(
-                    crate::updater::CURRENT_VERSION,
-                );
-                body.push(Self::section(&p, "Diagnostics"));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[18]),
-                    crate::i18n::t("Log files"),
-                    "studio.log keeps warnings and errors and rotates at 1 MB, crash.log keeps crashes with a backtrace, and glass.log keeps HyperGlass attach and poll lines. They stay in the RustyWallpaper folder on this PC.",
-                    Self::card_button(&p, "pref-open-logs", "Open log folder".into(), cx, |_, cx| {
-                        crate::state::open_folder(&crate::diagnostics::state_dir());
-                        cx.notify();
-                    }),
-                ));
-                body.push(Self::card(
-                    &p,
-                    Some(IC[19]),
-                    crate::i18n::t("Report a problem"),
-                    "Opens the GitHub issue form with your RustyWallpaper version and Windows details filled in. You see and can change every field before posting; log files are not attached for you.",
-                    h_flex()
-                        .gap_2()
-                        .child(Self::card_button(
-                            &p,
-                            "pref-report-bug",
-                            crate::i18n::t("Report a bug").into(),
-                            cx,
-                            move |this, cx| {
-                                Self::open_url(&bug_url);
-                                this.toast(crate::i18n::t("Opened the GitHub bug form in your browser"), cx);
-                            },
-                        ))
-                        .child(Self::card_button(
-                            &p,
-                            "pref-report-idea",
-                            crate::i18n::t("Suggest a feature").into(),
-                            cx,
-                            move |this, cx| {
-                                Self::open_url(&feature_url);
-                                this.toast(crate::i18n::t("Opened the GitHub feature form in your browser"), cx);
-                            },
-                        ))
+        if searching {
+            if hits.is_empty() {
+                body.push(
+                    v_flex()
+                        .py_2()
+                        .gap_1()
+                        .child(div().text_sm().child(crate::i18n::t("Nothing matches").to_string()))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(p.text_secondary)
+                                .child(crate::i18n::t("Try another search, or clear the filter.").to_string()),
+                        )
                         .into_any_element(),
-                ));
-                body.push(reset_card);
+                );
+            }
+            for (hi, hit) in hits.iter().enumerate() {
+                let page = &nav::PAGES[hit.page];
+                let cat = &nav::CATS[page.cat];
+                let card = &page.cards[hit.card];
+                let page_ix = hit.page;
+                let card_ix = hit.card;
+                let hit_cat = page.cat;
+                let path = format!("{} / {}", crate::i18n::t(cat.name), crate::i18n::t(page.name));
+                body.push(
+                    h_flex()
+                        .id(("pref-hit", hi))
+                        .w_full()
+                        .gap_3()
+                        .items_center()
+                        .px_3()
+                        .py_2()
+                        .rounded(px(9.))
+                        .border_1()
+                        .border_color(p.border)
+                        .bg(p.card_bg)
+                        .cursor_pointer()
+                        .hover(|s| s.bg(p.hover))
+                        .child(glyph(page.icon, 15., p.accent))
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_0p5()
+                                .child(div().text_sm().child(crate::i18n::t(card.title).to_string()))
+                                .child(div().text_xs().text_color(p.text_secondary).child(path)),
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.pref_cat = hit_cat;
+                            this.pref_page = Some(page_ix);
+                            this.pref_flash = Some(card_ix);
+                            this.pref_query.update(cx, |st, cx| st.set_value("", window, cx));
+                            this.preferences_scroll.scroll_to_top_of_item(1 + card_ix);
+                            cx.spawn(async move |this, cx| {
+                                cx.background_executor()
+                                    .timer(std::time::Duration::from_millis(1600))
+                                    .await;
+                                let _ = this.update(cx, |this, cx| {
+                                    this.pref_flash = None;
+                                    cx.notify();
+                                });
+                            })
+                            .detach();
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                );
+            }
+        } else if let Some(pi) = open_page {
+            let page = &nav::PAGES[pi];
+            let cat = &nav::CATS[page.cat];
+            let back_cat = page.cat;
+            body.push(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .gap_1()
+                            .text_xs()
+                            .text_color(p.text_secondary)
+                            .child(
+                                h_flex()
+                                    .id("pref-back")
+                                    .px_1()
+                                    .py_0p5()
+                                    .rounded(px(5.))
+                                    .gap_1()
+                                    .items_center()
+                                    .cursor_pointer()
+                                    .hover(|s| s.bg(p.hover))
+                                    .child(glyph('\u{E76B}', 10., p.text_secondary))
+                                    .child(crate::i18n::t(cat.name).to_string())
+                                    .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                                        this.pref_cat = back_cat;
+                                        this.pref_page = None;
+                                        this.pref_flash = None;
+                                        this.preferences_scroll.set_offset(gpui::point(px(0.), px(0.)));
+                                        cx.notify();
+                                    })),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child(crate::i18n::t(page.name).to_string()),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(p.text_secondary)
+                            .whitespace_normal()
+                            .child(crate::i18n::t(page.blurb).to_string()),
+                    )
+                    .into_any_element(),
+            );
+            for (ci, card) in std::mem::take(&mut page_cards[pi]).into_iter().enumerate() {
+                let flash = self.pref_flash == Some(ci);
+                body.push(
+                    div()
+                        .w_full()
+                        .when(flash, |d| d.rounded(px(13.)).border_1().border_color(p.accent))
+                        .child(card)
+                        .into_any_element(),
+                );
+            }
+        } else {
+            let cat = &nav::CATS[cat_ix];
+            body.push(
+                div()
+                    .text_lg()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(crate::i18n::t(cat.name).to_string())
+                    .into_any_element(),
+            );
+            for (pi, page) in nav::PAGES.iter().enumerate().filter(|(_, pg)| pg.cat == cat_ix) {
+                let cat_here = cat_ix;
+                body.push(
+                    h_flex()
+                        .id(("pref-page-card", pi))
+                        .w_full()
+                        .gap_3()
+                        .items_center()
+                        .px_3()
+                        .py_2()
+                        .rounded(px(10.))
+                        .border_1()
+                        .border_color(p.border)
+                        .bg(p.card_bg)
+                        .cursor_pointer()
+                        .hover(|s| s.bg(p.hover))
+                        .child(
+                            div()
+                                .size(px(32.))
+                                .flex_none()
+                                .rounded(px(8.))
+                                .border_1()
+                                .border_color(p.border)
+                                .bg(p.tile_bg)
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(glyph(page.icon, 16., p.accent)),
+                        )
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_0p5()
+                                .child(div().text_sm().child(crate::i18n::t(page.name).to_string()))
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(p.text_secondary)
+                                        .whitespace_normal()
+                                        .child(crate::i18n::t(page.blurb).to_string()),
+                                ),
+                        )
+                        .child(glyph('\u{E76C}', 12., p.text_secondary))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                            this.pref_cat = cat_here;
+                            this.pref_page = Some(pi);
+                            this.pref_flash = None;
+                            this.preferences_scroll.set_offset(gpui::point(px(0.), px(0.)));
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                );
             }
         }
 
-        v_flex()
-            .size_full()
+        let rail = v_flex()
+            .id("pref-rail")
+            .w(px(186.))
+            .flex_none()
+            .h_full()
+            .overflow_y_scroll()
+            .px_2()
+            .py_3()
+            .gap_1()
             .child(
                 div()
-                    .relative()
+                    .px_1()
+                    .text_base()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(crate::i18n::t("Preferences")),
+            )
+            .child(
+                h_flex()
+                    .h(px(32.))
+                    .px_2()
+                    .mb_1()
+                    .gap_1p5()
+                    .items_center()
+                    .rounded(px(7.))
+                    .border_1()
+                    .border_color(p.divider)
+                    .bg(p.tile_bg)
+                    .child(glyph('\u{E721}', 12., p.text_secondary))
+                    .child(Input::new(&self.pref_query).appearance(false).px_0()),
+            )
+            .children((0..nav::CATS.len()).map(|ci| {
+                let cat = &nav::CATS[ci];
+                let on = !searching && rail_cat == ci;
+                h_flex()
+                    .id(("pref-cat", ci))
+                    .h(px(32.))
+                    .w_full()
+                    .px_2()
+                    .gap_2()
+                    .items_center()
+                    .rounded(px(7.))
+                    .cursor_pointer()
+                    .when(on, |d| d.bg(p.selection))
+                    .hover(|s| s.bg(p.hover))
+                    .child(glyph(cat.icon, 15., if on { p.accent } else { p.text_secondary }))
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(if on { p.text } else { p.text_secondary })
+                            .child(crate::i18n::t(cat.name).to_string()),
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                        this.pref_cat = ci;
+                        this.pref_page = None;
+                        this.pref_flash = None;
+                        this.preferences_scroll.set_offset(gpui::point(px(0.), px(0.)));
+                        cx.notify();
+                    }))
+                    .into_any_element()
+            }));
+
+        let pane = div()
+            .relative()
+            .flex_1()
+            .h_full()
+            .min_w_0()
+            .min_h_0()
+            .child(
+                v_flex()
+                    .id("preferences-body")
+                    .size_full()
                     .flex_1()
                     .min_h_0()
-                    .child(
-                        v_flex()
-                            .id("preferences-body")
-                            .size_full()
-                            .overflow_y_scroll()
-                            .track_scroll(&self.preferences_scroll)
-                            .px_4()
-                            .py_3()
-                            .gap_3()
-                            .child(Self::tab_track(
-                                &p,
-                                &|i: usize| ElementId::from(format!("pref-tab-{i}")),
-                                &[crate::i18n::t("Behavior"), crate::i18n::t("Automation"), crate::i18n::t("Links")],
-                                self.preferences_tab.max(0) as usize,
-                                cx,
-                                |this, i| {
-                                    this.preferences_tab = i as i32;
-                                },
-                            ))
-                            .children(body),
-                    )
-                    .child(
-                        Scrollbar::vertical(&self.preferences_scroll)
-                            .id("preferences-scrollbar")
-                            .mode(ScrollbarMode::Scrolling),
-                    ),
+                    .overflow_y_scroll()
+                    .track_scroll(&self.preferences_scroll)
+                    .px_4()
+                    .py_3()
+                    .gap_2()
+                    .children(body),
             )
+            .child(
+                Scrollbar::vertical(&self.preferences_scroll)
+                    .id("preferences-scrollbar")
+                    .mode(ScrollbarMode::Scrolling),
+            );
+
+        // `h_flex` aligns its children to the middle by default; this row
+        // is a two-column page, so both columns start at the top and fill
+        // the pane's height.
+        h_flex()
+            .size_full()
+            .items_start()
+            .child(rail)
+            .child(pane)
             .into_any_element()
     }
 }
