@@ -7,8 +7,10 @@
 //! Launch paths: the normal studio launch spawns `--resident` first
 //! (detached) and continues as the studio. The resident owns the tray
 //! and `RegisterHotKey` for its whole lifetime; the studio owns
-//! neither — two `RegisterHotKey` owners would fight, and the engine's
-//! own tray icon ("Open controls") is a separate menu that stays.
+//! neither — two `RegisterHotKey` owners would fight. The icon is the
+//! app's one tray icon: it wears the RustyWallpaper mark in the user's
+//! accent and its menu is drawn in the app's own palette (see
+//! `tray_menu.rs`); the engine attaches no tray icon of its own.
 //!
 //! Handoff: tray click / Win+T asks the resident to open the studio
 //! (`--selector` for the hotkey path). If a studio is already up
@@ -33,9 +35,6 @@ pub const STUDIO_SELECTOR_EVENT: &str = "Local\\RustyWallpaper-studio-selector-v
 
 const WM_TRAY: u32 = 0x8000 + 1; // WM_APP + 1, same as tray.rs
 const TRAY_ID: u32 = 1;
-
-static HWND_CELL: AtomicIsize = AtomicIsize::new(0);
-static ICON_ADDED: AtomicBool = AtomicBool::new(false);
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -113,38 +112,151 @@ fn settings_hotkey() -> String {
     }
 }
 
-// ---------------------------------------------------------------------
-// Tray icon: same look as tray.rs, shortened menu (selector / studio /
-// stop / quit). The engine keeps its own "Open controls" icon.
-// ---------------------------------------------------------------------
+static HWND_CELL: AtomicIsize = AtomicIsize::new(0);
+static ICON_ADDED: AtomicBool = AtomicBool::new(false);
+/// The tray icon handle in use (ours to destroy when the accent changes).
+static ICON_HANDLE: AtomicIsize = AtomicIsize::new(0);
+static ICON_OWNED: AtomicBool = AtomicBool::new(false);
+/// The look the icon and menu are drawn with: resolved at start and refreshed on
+/// the same files the studio follows (look.json / settings).
+static LOOK: std::sync::Mutex<Option<crate::look_file::Resolved>> = std::sync::Mutex::new(None);
 
-unsafe fn tray_icon_handle() -> windows::Win32::UI::WindowsAndMessaging::HICON {
-    use windows::Win32::UI::WindowsAndMessaging::{HICON, IDI_APPLICATION, LoadIconW};
-    LoadIconW(None, IDI_APPLICATION).unwrap_or(HICON(std::ptr::null_mut()))
+fn look() -> Option<crate::look_file::Resolved> {
+    LOOK.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-unsafe fn add_icon(hwnd: windows::Win32::Foundation::HWND) {
-    use windows::Win32::UI::Shell::{NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NOTIFYICONDATAW};
+/// The accent base the tray is drawn with (the studio's default teal until a look is set).
+fn current_accent() -> u32 {
+    look().map(|r| r.accent_base).unwrap_or(0x2DD4BF)
+}
+
+fn set_look(resolved: crate::look_file::Resolved) {
+    *LOOK.lock().unwrap_or_else(|e| e.into_inner()) = Some(resolved);
+}
+
+/// `--theme <light|dark|black>` wherever it sits in the command line.
+fn theme_arg() -> Option<String> {
+    let args: Vec<String> = std::env::args().collect();
+    let at = args.iter().position(|a| a == "--theme")?;
+    args.get(at + 1).cloned()
+}
+
+/// Everything the resolved look depends on that changes on disk (plus Windows'
+/// light/dark for the no-look fallback). Compared between polls so the tray
+/// follows look.json and the studio's settings the way the window does.
+fn look_key(theme: Option<&str>) -> String {
+    let mut key = String::new();
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    if let Some(path) = crate::look_file::resolve_path(
+        std::env::var_os("RUSTYFILES_LOOK").as_deref(),
+        exe_dir.as_deref(),
+    ) {
+        key.push_str(&std::fs::read_to_string(path).unwrap_or_default());
+    }
+    key.push('\u{1f}');
+    key.push_str(
+        &std::fs::read_to_string(crate::state::dir().join("settings.json")).unwrap_or_default(),
+    );
+    key.push('\u{1f}');
+    if let Some(legacy) = crate::look_file::legacy_path(
+        std::env::var_os("APPDATA").map(std::path::PathBuf::from).as_deref(),
+    ) {
+        key.push_str(&std::fs::read_to_string(legacy).unwrap_or_default());
+    }
+    key.push('\u{1f}');
+    key.push_str(if litewall_win::session::system_uses_light_theme() {
+        "light"
+    } else {
+        "dark"
+    });
+    key.push('\u{1f}');
+    key.push_str(theme.unwrap_or(""));
+    key
+}
+
+/// The RustyWallpaper mark in the user's accent at the shell's tray size, or the
+/// exe's own icon / the stock application icon when the mark cannot be built.
+unsafe fn tray_icon_handle(accent: u32) -> (windows::Win32::UI::WindowsAndMessaging::HICON, bool) {
+    use windows::Win32::UI::WindowsAndMessaging::HICON;
+    let dpi = windows::Win32::UI::HiDpi::GetDpiForSystem().max(96);
+    let size = ((16 * dpi + 48) / 96).clamp(16, 64);
+    if let Some(icon) = crate::app_icon::tray_hicon_at(accent, size) {
+        return (icon, true);
+    }
+    use windows::core::PCWSTR;
+    use windows::Win32::System::LibraryLoader::GetModuleFileNameW;
+    use windows::Win32::UI::Shell::ExtractIconW;
+    use windows::Win32::UI::WindowsAndMessaging::{IDI_APPLICATION, LoadIconW};
+    let mut path = [0u16; 260];
+    let n = GetModuleFileNameW(None, &mut path);
+    if n > 0 {
+        let icon = ExtractIconW(None, PCWSTR(path.as_ptr()), 0);
+        if icon.0 as isize > 1 {
+            return (icon, true);
+        }
+    }
+    (
+        LoadIconW(None, IDI_APPLICATION).unwrap_or(HICON(std::ptr::null_mut())),
+        false,
+    )
+}
+
+/// Keeps the new handle and destroys the one it replaced when that one was ours.
+unsafe fn remember_icon(icon: windows::Win32::UI::WindowsAndMessaging::HICON, owned: bool) {
+    use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
+    let old = ICON_HANDLE.swap(icon.0 as isize, Ordering::Relaxed);
+    let was_owned = ICON_OWNED.swap(owned, Ordering::Relaxed);
+    if old != 0 && was_owned && old != icon.0 as isize {
+        let _ = DestroyIcon(HICON(old as *mut core::ffi::c_void));
+    }
+}
+
+unsafe fn notify_data(
+    hwnd: windows::Win32::Foundation::HWND,
+    icon: windows::Win32::UI::WindowsAndMessaging::HICON,
+) -> windows::Win32::UI::Shell::NOTIFYICONDATAW {
+    use windows::Win32::UI::Shell::{NIF_ICON, NIF_MESSAGE, NIF_TIP, NOTIFYICONDATAW};
     let mut nid = NOTIFYICONDATAW::default();
     nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
     nid.hWnd = hwnd;
     nid.uID = TRAY_ID;
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid.uCallbackMessage = WM_TRAY;
-    nid.hIcon = tray_icon_handle();
+    nid.hIcon = icon;
     let tip = wide(&format!(
-        "RustyWallpaper · {}: wallpaper selector",
-        crate::hotkey::LABEL
+        "RustyWallpaper \u{00b7} {}: wallpaper selector",
+        settings_hotkey()
     ));
     let n = tip.len().min(127);
     nid.szTip[..n].copy_from_slice(&tip[..n]);
-    if unsafe {
-        windows::Win32::UI::Shell::Shell_NotifyIconW(NIM_ADD, &nid)
-    }
-    .as_bool()
-    {
+    nid
+}
+
+unsafe fn add_icon(hwnd: windows::Win32::Foundation::HWND, accent: u32) {
+    use windows::Win32::UI::Shell::{Shell_NotifyIconW, NIM_ADD};
+    let (icon, owned) = tray_icon_handle(accent);
+    remember_icon(icon, owned);
+    let nid = notify_data(hwnd, icon);
+    if Shell_NotifyIconW(NIM_ADD, &nid).as_bool() {
         ICON_ADDED.store(true, Ordering::Relaxed);
+    } else {
+        eprintln!("tray: Shell_NotifyIconW NIM_ADD was refused");
     }
+}
+
+/// Swaps the icon in place (new accent, new tooltip): the notification entry keeps
+/// its position in the tray, the way the studio's own windows re-theme live.
+unsafe fn refresh_icon(hwnd: windows::Win32::Foundation::HWND, accent: u32) {
+    use windows::Win32::UI::Shell::{Shell_NotifyIconW, NIM_MODIFY};
+    if !ICON_ADDED.load(Ordering::Relaxed) {
+        return;
+    }
+    let (icon, owned) = tray_icon_handle(accent);
+    let nid = notify_data(hwnd, icon);
+    let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
+    remember_icon(icon, owned);
 }
 
 unsafe fn remove_icon(hwnd: windows::Win32::Foundation::HWND) {
@@ -159,44 +271,88 @@ unsafe fn remove_icon(hwnd: windows::Win32::Foundation::HWND) {
     let _ = windows::Win32::UI::Shell::Shell_NotifyIconW(NIM_DELETE, &nid);
 }
 
-unsafe fn show_menu(hwnd: windows::Win32::Foundation::HWND) {
-    use windows::core::PCWSTR;
-    use windows::Win32::Foundation::POINT;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, PostMessageW, SetForegroundWindow,
-        TrackPopupMenu, MF_SEPARATOR, MF_STRING, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_NULL,
+/// Stops the wallpaper through the engine CLI (same verb the studio uses).
+fn stop_wallpaper() {
+    if let Some(exe) = crate::engine::engine_path() {
+        let _ = std::process::Command::new(exe).arg("--stop").spawn();
+    }
+}
+
+/// A wallpaper is on the desktop (engine states that carry one; `desktop-tools`,
+/// `stopped` and `not-running` have none, so Pause/Mute have nothing to act on).
+fn live_wallpaper(now: &crate::engine::Now) -> bool {
+    matches!(
+        now.state.as_str(),
+        "video" | "video-starting" | "web" | "scene" | "static-gpu" | "static-fallback" | "paused"
+    )
+}
+
+fn toggle_mute(live: Option<&crate::engine::Now>) {
+    let mut settings = crate::state::load_settings();
+    let muted = live
+        .and_then(|now| now.raw.get("audio_muted").and_then(serde_json::Value::as_bool))
+        .unwrap_or(settings.audio_muted);
+    settings.audio_muted = !muted;
+    crate::state::save_settings(&settings);
+    if live.is_some() {
+        let _ = crate::engine::set_settings(&crate::state::engine_settings(&settings));
+    }
+}
+
+unsafe fn show_menu(_hwnd: windows::Win32::Foundation::HWND) {
+    use crate::tray_menu::{show, style_from, Entry};
+    let Some(resolved) = look() else { return };
+    let style = style_from(&resolved);
+    let settings = crate::state::load_settings();
+    let selector = settings_hotkey();
+    let live = crate::engine::status_live();
+    let mut entries = vec![
+        Entry::item(1, "Wallpaper selector", &selector),
+        Entry::item(2, "Open RustyWallpaper", ""),
+    ];
+    if let Some(now) = live.as_ref().filter(|now| live_wallpaper(now)) {
+        entries.push(Entry::Separator);
+        let paused = now.state == "paused";
+        entries.push(Entry::item(
+            5,
+            if paused {
+                "Resume wallpaper"
+            } else {
+                "Pause wallpaper"
+            },
+            settings.hotkey_pause.trim(),
+        ));
+        let muted = now
+            .raw
+            .get("audio_muted")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(settings.audio_muted);
+        entries.push(Entry::item(
+            6,
+            if muted {
+                "Unmute wallpaper"
+            } else {
+                "Mute wallpaper"
+            },
+            settings.hotkey_mute.trim(),
+        ));
+    }
+    entries.push(Entry::Separator);
+    entries.push(Entry::item(3, "Stop wallpaper", ""));
+    entries.push(Entry::Separator);
+    entries.push(Entry::item(4, "Quit RustyWallpaper", ""));
+    let Some(choice) = show(style, entries) else {
+        return;
     };
-    let Ok(menu) = CreatePopupMenu() else { return };
-    let selector = wide(&format!("Wallpaper selector\t{}", crate::hotkey::LABEL));
-    let studio = wide("Open RustyWallpaper");
-    let stop = wide("Stop wallpaper");
-    let quit = wide("Quit RustyWallpaper");
-    let _ = AppendMenuW(menu, MF_STRING, 1, PCWSTR(selector.as_ptr()));
-    let _ = AppendMenuW(menu, MF_STRING, 2, PCWSTR(studio.as_ptr()));
-    let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-    let _ = AppendMenuW(menu, MF_STRING, 3, PCWSTR(stop.as_ptr()));
-    let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-    let _ = AppendMenuW(menu, MF_STRING, 4, PCWSTR(quit.as_ptr()));
-    let mut pt = POINT::default();
-    let _ = GetCursorPos(&mut pt);
-    let _ = SetForegroundWindow(hwnd);
-    let cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, None, hwnd, None).0 as i32;
-    let _ = PostMessageW(Some(hwnd), WM_NULL, windows::Win32::Foundation::WPARAM(0), windows::Win32::Foundation::LPARAM(0));
-    let _ = DestroyMenu(menu);
-    match cmd {
+    match choice {
         1 => open_studio(true),
         2 => open_studio(false),
-        3 => {
-            // Stop the wallpaper via the engine CLI (same verb the studio used).
-            if let Some(exe) = crate::engine::engine_path() {
-                let _ = std::process::Command::new(exe).arg("--stop").spawn();
-            }
-        }
+        3 => stop_wallpaper(),
         4 => {
-            // Quit the stub itself; the engine keeps running.
+            // Quit the stub itself; the engine keeps running (as before).
             let h = HWND_CELL.load(Ordering::Relaxed);
             if h != 0 {
-                let _ = PostMessageW(
+                let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
                     Some(windows::Win32::Foundation::HWND(h as *mut core::ffi::c_void)),
                     windows::Win32::UI::WindowsAndMessaging::WM_CLOSE,
                     windows::Win32::Foundation::WPARAM(0),
@@ -204,6 +360,16 @@ unsafe fn show_menu(hwnd: windows::Win32::Foundation::HWND) {
                 );
             }
         }
+        5 => {
+            if let Some(now) = live.as_ref() {
+                if now.state == "paused" {
+                    let _ = crate::engine::resume();
+                } else {
+                    let _ = crate::engine::pause();
+                }
+            }
+        }
+        6 => toggle_mute(live.as_ref()),
         _ => {}
     }
 }
@@ -230,7 +396,7 @@ unsafe extern "system" fn wnd_proc(
     let created = TASKBAR_CREATED.load(Ordering::Relaxed);
     if created != 0 && msg == created {
         ICON_ADDED.store(false, Ordering::Relaxed);
-        add_icon(hwnd);
+        add_icon(hwnd, current_accent());
         return LRESULT(0);
     }
     // Expose the TaskbarCreated id once (first message after creation).
@@ -266,6 +432,16 @@ unsafe fn run_inner() -> i32 {
         TranslateMessage, UnregisterClassW, HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE,
         WNDCLASSW,
     };
+
+    // Per-monitor DPI before the menu window exists: it is drawn in physical px on
+    // whichever display holds the tray, so the tray menu matches that monitor's scale.
+    let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
+        windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+    );
+    let theme = theme_arg();
+    let resolved = crate::look_file::resolve_now(theme.as_deref());
+    let mut accent = resolved.accent_base;
+    set_look(resolved);
 
     let mutex_w = wide(RESIDENT_MUTEX);
     let mutex = match CreateMutexW(None, false, PCWSTR(mutex_w.as_ptr())) {
@@ -324,7 +500,7 @@ unsafe fn run_inner() -> i32 {
     HWND_CELL.store(hwnd.0 as isize, Ordering::Relaxed);
 
     crate::hotkey::start(&settings_hotkey());
-    add_icon(hwnd);
+    add_icon(hwnd, accent);
     // Boot path: a resident started by the Logon Run entry (or a
     // manual `--resident` after a reboot) brings the wallpaper up
     // too. A resident spawned by a running studio finds the pipe
@@ -337,6 +513,7 @@ unsafe fn run_inner() -> i32 {
     let settings_path = crate::state::dir().join("settings.json");
     let mut last_mtime: Option<std::time::SystemTime> = None;
     let mut last_binding = settings_hotkey();
+    let mut last_look_key = look_key(theme.as_deref());
     let mut msg = MSG::default();
     loop {
         while windows::Win32::UI::WindowsAndMessaging::PeekMessageW(&mut msg, None, 0, 0, windows::Win32::UI::WindowsAndMessaging::PM_REMOVE).as_bool() {
@@ -361,6 +538,20 @@ unsafe fn run_inner() -> i32 {
             if binding != last_binding {
                 last_binding = binding.clone();
                 crate::hotkey::set_user_binding(&binding);
+                refresh_icon(hwnd, accent);
+            }
+        }
+        // The tray icon and menu follow look.json / the studio's accent the way
+        // the studio window does (issue #5: the menu in the app's own colours).
+        let key = look_key(theme.as_deref());
+        if key != last_look_key {
+            last_look_key = key;
+            let resolved = crate::look_file::resolve_now(theme.as_deref());
+            let new_accent = resolved.accent_base;
+            set_look(resolved);
+            if new_accent != accent {
+                accent = new_accent;
+                refresh_icon(hwnd, accent);
             }
         }
         std::thread::sleep(std::time::Duration::from_millis(250));

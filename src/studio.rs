@@ -30,6 +30,7 @@ mod resident;
 #[allow(dead_code)]
 mod state;
 mod tray;
+mod tray_menu;
 mod ui;
 mod ui_font;
 mod updater;

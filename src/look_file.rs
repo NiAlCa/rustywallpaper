@@ -418,6 +418,29 @@ pub fn fallback(
     }
 }
 
+/// The look in force right now for a process with no GPUI window (the tray stub):
+/// the same lookup the studio runs at startup — `look.json`, else a pre-look
+/// RustyFiles `settings.toml`, else the `--theme` argument / Windows' own light or
+/// dark with the studio's own accent, font and text size.
+pub fn resolve_now(theme_arg: Option<&str>) -> Resolved {
+    let build = litewall_win::session::windows_build();
+    let system_dark = !litewall_win::session::system_uses_light_theme();
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    let look_path = resolve_path(
+        std::env::var_os("RUSTYFILES_LOOK").as_deref(),
+        exe_dir.as_deref(),
+    );
+    if let Some(f) = look_path.as_deref().and_then(load) {
+        return resolve(&f, build);
+    }
+    legacy_resolved(system_dark, build).unwrap_or_else(|| {
+        let settings = crate::state::load_settings();
+        fallback(theme_arg, system_dark, &settings, build)
+    })
+}
+
 /// One look file watched while the studio runs: its last text, so a rewrite (or a removal) is
 /// noticed without re-applying the same look. `ReadDirectoryChangesW` is not needed; the status
 /// poll already runs every 1.2 s and a file this small is read in microseconds.

@@ -410,6 +410,16 @@ pub fn status() -> Option<Now> {
     })
 }
 
+/// The engine's live status only when a runtime is up: no process is started for a
+/// caller (the tray menu) that just wants to know whether something plays right now.
+pub fn status_live() -> Option<Now> {
+    let id = identity()?;
+    if !litewall_win::ipc::pipe_present(id) {
+        return None;
+    }
+    status()
+}
+
 /// Writes the settings document the runtime reads (`--settings-file`) into the state dir and
 /// returns its path.
 pub fn write_settings(settings: &Value) -> Result<PathBuf, String> {

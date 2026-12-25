@@ -3642,14 +3642,11 @@ impl Controller {
     }
 
     pub(crate) fn attach_tray(&mut self) {
-        if self.tray.registered() {
-            return;
-        }
-        let module = unsafe { GetModuleHandleW(None) };
-        if let Ok(module) = module {
-            self.tray
-                .attach(self.window, windows::Win32::Foundation::HINSTANCE(module.0));
-        }
+        // The studio's tray stub (`rustywallpaper.exe --resident`) owns the one
+        // RustyWallpaper icon in the notification area: its accent mark and its
+        // themed menu. The runtime attaches none, so one app never shows two
+        // icons (issue #5).
+        let _ = self.tray.registered();
     }
 
     pub(crate) fn request_rebuild(&mut self, reason: &str) {
