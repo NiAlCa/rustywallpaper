@@ -28,15 +28,29 @@
   Her ekran için bir stüdyo, 31 masaüstü widget'ı ve motorun ne yaptığına canlı bir bakış.
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><h3>272 MB</h3>Üç ekranda 4K video için özel bellek<br><sub>frame-rust 2.3.3: 1.877 MB</sub></td>
+    <td align="center" width="25%"><h3>31</h3>masaüstü widget'ları<br><sub>saatler, dünya saatleri, ekolayzır, sistem istatistikleri</sub></td>
+    <td align="center" width="25%"><h3>12</h3>stüdyo dilleri<br><sub>Türkçe, Almanca, Hintçe, Malayalamca, Guceratça ve daha fazlası</sub></td>
+    <td align="center" width="25%"><h3>5</h3>duvar kağıdı çeşitleri<br><sub>video, resim, GIF, web sayfası, sahne</sub></td>
+  </tr>
+</table>
+
 <p align="center">
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="En son sürüm"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 e 11">
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MİT Lisansı"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/studio-installed.png" alt="Stüdyo: kitaplık, durum çubuğunda oynayan duvar kağıdı, seçili olanın denetimleri" width="100%">
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/studio-installed.png" alt="RustyWallpaper studio: the installed wallpaper library, the active video wallpaper and its inspector" width="100%">
 </p>
 
 <p align="center">
@@ -44,73 +58,113 @@
   <a href="#what-it-does"><b>Ne işe yarar</b></a> ·
   <a href="#screenshots"><b>Ekran görüntüleri</b></a> ·
   <a href="#benchmarks"><b>Ölçümler</b></a> ·
+  <a href="#under-the-hood"><b>Kaputun altında</b></a> ·
   <a href="#build"><b>Derleme</b></a>
 </p>
 
 <a id="install"></a>
 ## Kurulum
 
-**Windows 10 (sürüm 2004 veya daha yeni) veya Direct3D 11 GPU ile Windows 11, x64.** Web duvar kağıtları WebView2 kullanır. [v0.5.2 sürümünden](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2) indirin:
+> **Gerekenler:** Windows 10 (sürüm 2004 veya daha yenisi) veya Windows 11, x64 ve Direct3D 11 GPU. Web duvar kağıtları WebView2 kullanır.
+
+[V0.5.2 sürümünden](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2) indirin:
 
 | [Kurulum dosyası](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe) | [Zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip) |
 |---|---|
 | `rustywallpaper-0.5.2-setup-x64.exe` | `rustywallpaper-0.5.2-x64.zip` |
 | `%LOCALAPPDATA%\Programs\RustyWallpaper`'ye kullanıcı başına kurulum, Başlat menüsü kısayolu, isteğe bağlı masaüstü simgesi ve kaldırma girişi. Yönetici hakları yok. | `rustywallpaper.exe`'yi herhangi bir yerde açın ve çalıştırın. `rustywallpaper.exe` ve `rustywallpaper-engine.exe`'yi bir arada tutun; stüdyo motoru kendisi başlatır. |
 
-`%LOCALAPPDATA%\RustyWallpaper` içindeki kitaplığınız ve ayarlarınız kaldırmadan sonra da korunur. İkili dosyalar imzalı olmadığı için SmartScreen bir kez sorabilir.
+> `%LOCALAPPDATA%\RustyWallpaper`'deki kitaplığınız ve ayarlarınız kaldırma işlemine rağmen hayatta kalır. İkili dosyalar kod imzalı olmadığından SmartScreen bir kez sorabilir.
 
 ## Öne Çıkanlar
 
 | Duvar kağıtları ve sahneler | Ekranlar ve çalma listeleri | Oynatma kontrolleri |
 |---|---|---|
-| Video, hareketsiz görüntüler, GIF'ler, web sayfaları ve Wallpaper Engine sahneleri tek bir kitaplıkta. Explorer'ın arkasında ve rustyfiles'nin kabuk modunda çalışır. | **Win+T** üzerinde her yerden ekran başına duvar kağıtları ve çalma listeleri, Klonlama ve Yayma düzenleri, bir monitör haritası ve duvar kağıdı seçici. | 31 masaüstü widget'ı, 4 sığdırma modu, geçişler, hız, ses, çerçeve sınırı, duraklatma kuralları, gündüz/gece duvar kağıdı ve vurgu rengi. |
+| Video, hareketsiz görüntüler, GIF'ler, web sayfaları ve Wallpaper Engine sahneleri tek bir kitaplıkta. Explorer'ın arkasında ve rustyfiles'nin kabuk modunda çalışır. | Her yerden <kbd>Win</kbd>+<kbd>T</kbd>'de ekran başına duvar kağıtları ve çalma listeleri, Klonlama ve Yayma düzenleri, bir monitör haritası ve bir duvar kağıdı seçici. | 31 masaüstü widget'ı, 4 uyum modu, geçişler, hız, ses, çerçeve sınırı, duraklatma kuralları, gündüz/gece duvar kağıdı ve vurgu rengi. |
 
-- **Durumu gösteren bir stüdyo.** Başlık çubuğundaki durum etiketi, hangi duvar kağıdının çalıştığını ve neden duraklatıldığını belirtir. Her bir ekranı görmek için üzerine gelin.
-- **Klavye.** **Ctrl+K** komut paletini açar; **Ctrl+Shift+P** Tercihler'i açar; **Win+T** tam ekran duvar kağıdı seçiciyi açar.
-- **Gerçek sayıların yer aldığı bir performans sayfası.** Canlı motor CPU'su (bir çekirdeğin yüzdesi), bellek, mevcut hız, kod çözücü sayısı ve çalışma süresi, son bir dakikanın izi ve bu bilgisayarın desteklediği ön ayar.
+- **Durumu gösteren bir stüdyo.** Başlık çubuğu hapı, hangi duvar kağıdının canlı olduğunu ve neden duraklatıldığını belirtir. Her bir ekranı görmek için üzerine gelin.
+- **Klavye.** <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> veya <kbd>F1</kbd> komut paletini açar; <kbd>Win</kbd>+<kbd>T</kbd> tam ekran duvar kağıdı seçiciyi açar.
+- **Gerçek sayıların yer aldığı bir performans sayfası.** Canlı motor CPU'su (bir çekirdeğin yüzdesi), bellek, mevcut hız, kod çözücü sayısı ve çalışma süresi, bir dakikalık izleme ve bu bilgisayarın işleyebileceği ön ayar.
 - **Ağır video için daha hafif kopyalar.** Daha küçük bir ffmpeg kopyası oluşturun, bunu orijinalin yerine oynatın ve orijinale dokunmadan saklayın.
 - **Gerçekten düzenlenebilir sahneler.** Wallpaper Engine `.pkg` sahneleri katmanları, efektleri, parçacıkları ve komut dosyalarıyla çalışır; sahne kullanıcı özellikleri Inspector'da düzenlenir.
-- **4K videoda bellek.** Üç ekrandaki bir 4K video, frame-rust'nin libmpv ardışık düzeni için 1.877 MB'a karşılık burada 272-273 MB özel bellek kullanır; bkz. [Karşılaştırmalar](#benchmarks).
-- **Daha fazla kontrol.** Otomatik duraklatma kuralları, pil ve uzak oturum kuralları, gündüz/gece programları, oynatma listesini karıştırma ve döngüleme, kurulum dosyasını dışa ve içe aktarma.
+- **4K videoda bellek.** Üç ekrandaki bir 4K video, frame-rust'nin libmpv ardışık düzeni için 1.877 MB'a karşılık burada 272-273 MB özel bellek kullanır; bkz. [Karşılaştırmalar](#karşılaştırmalar).
+- **Daha fazla kontrol.** Otomatik duraklatma kuralları, pil ve uzaktan oturum kuralları, gündüz/gece programları, oynatma listesini karıştırma ve döngüleme, bir kurulum dosyasını dışa ve içe aktarma.
 
 <a id="screenshots"></a>
 ## Ekran görüntüleri
 
 | Bileşenler | Ekranlar |
 |:---:|:---:|
-| <img src="docs/screenshots/studio-widgets.png" alt="Bileşenler: aktif masaüstü widget'ları ve canlı önizlemeler" width="100%"> | <img src="docs/screenshots/studio-displays.png" alt="Ekranlar: haritayı ve ekrana özel duvar kağıdı kartlarını izleyin" width="100%"> |
+| <img src="docs/screenshots/studio-widgets.png" alt="Widgets page: active desktop widgets and live previews" width="100%"> | <img src="docs/screenshots/studio-displays.png" alt="Displays page: monitor map and per-display wallpaper cards" width="100%"> |
 | **31 widget:** saatler, dünya saatleri, ekolayzır kartları, düzen düzenleyici ve canlı önizlemeler. | **Her monitör kendi başına:** düzeni eşleyin, ekran başına bir duvar kağıdı atayın ve ardından duvar kağıtlarını haritaya sürükleyin. |
 | **Tercihler** | **Performans** |
-| <img src="docs/screenshots/studio-preferences.png" alt="Tercihler: görünüm, oynatma ve daha hafif kopyalar" width="100%"> | <img src="docs/screenshots/studio-performance.png" alt="Performans: canlı motor trendi ve oynatma ön ayarları" width="100%"> |
+| <img src="docs/screenshots/studio-preferences.png" alt="Preferences page: appearance, playback and lighter copies" width="100%"> | <img src="docs/screenshots/studio-performance.png" alt="Performance page: live engine trend and playback presets" width="100%"> |
 | Vurgu rengi, yazı tipi, metin boyutu, animasyonlar, geçişler, oynatma ve daha hafif kopyalar. | Canlı CPU ve bellek izi, kalite ön ayarları, kare hızı, işleme boyutu ve kalite düzenleyici. |
 
 <a id="what-it-does"></a>
 ## Ne işe yarar
 
 - **Duvar kağıtlarını seçin.** Video, hareketsiz görüntüler, GIF'ler, web sayfaları ve Wallpaper Engine `.pkg` sahneleri. **+ Ekle** ile bunları ekleyin veya pencereye dosya veya klasörleri bırakın; `%LOCALAPPDATA%\RustyWallpaper\library`'de kalırlar.
-- **Uygula ve yerleştir.** Seçilen duvar kağıdını **Uygula** ile ekrana koy. Her ekranın kendi duvar kağıdı ya da çalma listesi olabilir; **Klon** ve **Span** modları da vardır.
+- **Uygula ve düzenle.** Seçilen duvar kağıdını **Uygula** ile ekrana koy. **Klon** ve **Span** modlarıyla her ekranın kendi duvar kağıdı veya çalma listesi olabilir.
 - **Oynatmayı ayarlayın.** Sığdır, doldur, uzat ve ortala; oynatma hızı; çapraz geçiş veya daire ortaya çıkarma geçişleri; beş görsel ayarlama; ses; kare hızı sınırı; duraklatma kuralları; gündüz/gece duvar kağıdı; vurgu rengi.
 - **Widget'ları kullanın.** Saatler, dünya saatleri ve ekolayzır dahil 31 masaüstü widget'ı. Paylaşılan düzeni veya duvar kağıdının kendi düzenini seçin, ardından widget'ın önizlemesini ve konumunu düzenleyin.
-- **Klavyeden kontrol.** **Ctrl+K** komut paletini açar: bir duvar kağıdının adını yazın ve uygulamak için Enter tuşuna basın; ayrıca **Ekranlara Git** ve **Sesleri kapat/aç** özelliklerini de ekler. **Ctrl+Shift+P** Tercihler'i açar; **Win+T** duvar kağıdı seçiciyi herhangi bir yerde açar.
+- **Klavyeden kontrol.** <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> veya <kbd>F1</kbd> komut paletini açar: bir duvar kağıdının adını yazın ve uygulamak için <kbd>Enter</kbd> tuşuna basın veya **Tercihlere Git** veya **Sesleri kapat/aç** gibi bir stüdyo komutu seçin. <kbd>Win</kbd>+<kbd>T</kbd> duvar kağıdı seçiciyi her yerde açar.
 - **Performans.** Sayfa, canlı maliyet kartıyla açılır: son dakikadaki motor CPU'su (bir çekirdeğin yüzdesi), mevcut hız, bellek, kod çözücüler ve çalışma süresi, bu bilgisayarın desteklediği kalite ön ayarıyla.
 - **Daha hafif kopyalar.** Büyük boyutlu videolar için daha hafif bir ffmpeg kopyası oluşturun ve onun yerine onu oynatın.
-- **Hataları geri alın.** Bir çalma listesini silmek veya temizlemek, bir çalma listesi öğesini kaldırmak ve Varsayılanları sıfırlamak, altı saniyelik bir Geri Al bildirimi bırakır.
-- **Taşınabilir kurulum.** Duvar kağıtları atayın, bir çalma listesi kaydedin, bir kurulum dosyasını dışa aktarın ve başka bir bilgisayara aktarın. Güncelleme kontrolü yalnızca daha yeni bir sürümü bildirir; hiçbir şey kendi kendine indirilmez veya kurulmaz.
+- **Hataları geri alın.** Bir çalma listesini silmek veya temizlemek, bir çalma listesi öğesini kaldırmak ve Varsayılanları sıfırlamak, altı saniyelik Geri Alma işlemine neden olur.
+- **Kurulumu taşınabilir tutun.** Duvar kağıtları atayın, bir çalma listesi kaydedin, bir kurulum dosyasını dışa aktarın ve başka bir bilgisayara aktarın. Güncelleme kontrolü yalnızca daha yeni bir sürümü bildirir; hiçbir şey kendi kendine indirilmez veya kurulmaz.
+
+<details>
+<summary><b>Tüm özellikler ayrıntılı olarak</b></summary>
+
+**Duvar kağıtları.** Video dosyaları, hareketsiz görüntüler ve GIF'ler; web sayfaları (`.html` veya `web` tipi `project.json`'ye sahip bir klasör); Wallpaper Engine sahneleri (bir `.pkg` arşivi veya bir sahne klasörü). Kütüphanedeki her giriş bir tür rozet taşır ve boyutu fareyle üzerine gelindiğinde gösterilir.
+
+**Ekranlar ve çalma listeleri.** Her ekranın kendi duvar kağıdı veya çalma listesi vardır; **Clone** her ekranı bir duvar kağıdıyla doldurur ve **Span** bir tanesini bunların üzerine uzatır. Görüntüler sayfası her monitörü eşleştirir ve duvar kağıdı kartlarını listeler; Duvar kağıdını vermek için bir kartı monitöre sürükleyin. Çalma listeleri sırayla veya karıştırılarak oynatılır.
+
+**Oynatma.** Doldurma, sığdırma, uzatma ve ortalama sığdırma modları; hız; çapraz geçiş veya daire ortaya çıkarma geçişleri ve bunların uzunlukları; beş görsel ayar (parlaklık, kontrast, doygunluk, renk tonu, keskinlik); ses seviyesi ve sessize alma; kare hızı sınırı; tam ekran bir uygulama, odaklanmış bir uygulama, kapalı bir ekran, pil gücü, uzaktan oturum ve gündüz/gece programı için duraklatma kuralları.
+
+**Widget'lar.** Saatler, dünya saatleri, ekolayzır ve sistem istatistiklerini içeren 31 masaüstü widget'ı. Paylaşılan düzeni veya duvar kağıdının kendi düzenini seçin, seçilen widget'in özelliklerini düzenleyicinin yanındaki canlı önizlemeyle düzenleyin, konumunu sürükleyin ve yerlerine kilitleyin.
+
+**Performans.** Canlı maliyet kartı, motor CPU'sunu, son dakika içinde her 2 saniyede bir örneklenen bir çekirdeğin payı olarak, bu bilgisayarın toplam miktarına göre özel belleği, mevcut hızı, kod çözücü sayısını, çalışma süresini ve bu bilgisayarın katmanının desteklediği kalite ön ayarını gösterir.
+
+**Komut paleti.** <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> veya <kbd>F1</kbd> onu açar. Duvar kağıtlarını ve komutları filtrelemek için yazın: her sayfada, Uygula, duraklat, sessize al, masaüstünü geri yükle, kitaplığı yenile, kitaplık klasörü, duvar kağıdı ekle, sığdırma modları, animasyon ayarı ve tercihleri ​​sıfırla. Ok tuşları hareket eder, <kbd>Enter</kbd> satırı çalıştırır, <kbd>Esc</kbd> kapatır.
+
+**Daha hafif kopyalar.** Büyük boyutlu bir videonun önceden ayarlanmış veya özel ayarlarla daha küçük bir ffmpeg kopyasını oluşturun, orijinalin yerine oynatın ve orijinale dokunmadan saklayın. Kodlama, çekirdeklerin yarısında normalin altında bir öncelikle çalışır ve sorulduğunda ilk önce sorar.
+
+**Sahneler ve web.** Seçilen sahne veya web projesi, Denetçi'de `project.json` özelliklerini (anahtarlar, seçimler, metin, renkler, kaydırıcılar) listeler. Düzenlemeler `web-props.json`'ye kaydedilir ve motora gönderilir. Web ve sahne duvar kağıtları, pencereler bunları kaplarken duraklar.
+
+**Kurulum dosyaları.** Yazma ayarlarını, widget profillerini, çalma listelerini, favorileri ve kitaplık listesini tek bir JSON dosyasına dışa aktarın; İçe aktarma bunları geri yükler ve eksik medyayı bildirir.
+
+**Tanılama.** `studio.log`, `crash.log` ve `glass.log`, `%LOCALAPPDATA%\RustyWallpaper`'de bulunur; Tercihler **Açık günlük klasörü** içerir ve depoda hata ve özellik sorunu formları bulunur.
+
+</details>
+
+### 0.5.2'deki yenilikler
+
+- Stüdyonun tamamı 12 dil konuşuyor: Türkçe, Almanca, İspanyolca, Fransızca, Brezilya Portekizcesi, Rusça, Basitleştirilmiş ve Geleneksel Çince, Japonca, Hintçe, Malayalam ve Gujarati. `look.json`'nin `language`'sini, ardından `--lang`'yi ve ardından Windows'yi takip ediyor; bilinmeyen diller İngilizceye geri döner.
+- Stüdyo rustyfiles' `look.json`'yi takip ediyor: tema ve renkler, vurgu, yazı tipi ve metin boyutu, dil, pencere malzemesi ve HyperGlass. Dosya olmadan eski bir RustyFiles `settings.toml`'yi okumaya devam eder. Windows 10 2004 ve daha yenisi, Mika'nın mevcut olmadığı katı bir pencereyle desteklenir.
+- Web ve sahne duvar kağıtları, pencereler onları kaplarken duraklar ve tamamen kaplanmış bir çıktı, hiçbir kareyi ilerletmez. Bir oluşturucudaki görünür monitörler bir kod çözmeyi ve tek bir ilerlemeyi paylaşır.
+- Seçilen cam sekmesi daha net bir mercek alır ve pencere büyütüldüğünde düz durur.
+- Daha hafif kopyalar, çekirdeklerin yarısında normalin altında bir öncelikle kodlanır ve istendiğinde bir kopya yapılmadan önce bir onay görüntülenir.
+- Canlı maliyet, motorun kendi CPU'sunu ve özel belleğini, toplam RAM ve çekirdek sayısıyla birlikte bu bilgisayarın payı olarak raporlar.
+- Tanılama: `studio.log`, `crash.log` ve `glass.log`, Günlük klasörünü aç düğmesi ve GitHub hata ve özellik formları.
+- Windows 10 klasik kabuk tespiti düzeltildi, dolayısıyla DefView özelliğini kaybeden bir Progman hala kabuk olarak sayılıyor.
+- README'nin 12 dile çevrilmiş, logo, ekran görüntüleri ve önemli noktalar içeren yeni bir ön sayfası var.
 
 ### 0.5.1'de yenilikler
 
-- Başlık çubuğundaki etiket duvar kağıdının neden duraklatıldığını söyler ("Duraklatıldı · bu ekranda tam ekran", "Duraklatıldı · uygulama kuralıyla duraklatıldı") ve üzerine gelince her ekranı listeler.
-- Kitaplıktaki kartlarda tür rozeti (Video, Sahne, Web, GIF, Görüntü) bulunur; üzerine gelince dosya boyutu görünür.
-- Ctrl+Shift+P'nin yanında Ctrl+K da komut paletini açar; duvar kağıdının adını yazınca listede çıkar, Enter uygular. Ayrıca "Ekranlara git" ve Sesi kapat / aç eklendi.
-- Bir oynatma listesini silmek ya da boşaltmak, listeden öğe çıkarmak ve Varsayılanları sıfırlamak altı saniyelik Geri Al düğmeli bir bildirim bırakır.
-- Ekranlar sayfasında, haritanın üstündeki Duvar kağıtları kartı sürüklenebilir: bir duvar kağıdını bir monitöre bırakın, o ekran onu alır.
-- Performans sayfası canlı maliyet kartıyla açılır: motorun kendi CPU kullanımı (tek çekirdeğin yüzdesi, 2 saniyede bir ölçülür) son dakika için çubuk çizgi olarak, ve bu PC'nin kademesine uyan kalite ön ayarı tek tıkla.
-- Boş kitaplık boş kalmak yerine dosya bırakmaya davet eder.
+- Başlık çubuğu hapı, duvar kağıdının neden duraklatıldığını belirtir ("Duraklatıldı · bu ekranda tam ekran", "Duraklatıldı · uygulama kuralı tarafından duraklatıldı") ve fareyle üzerine gelindiğinde her ekranı listeler.
+- Kitaplık döşemeleri, fareyle üzerine gelindiğinde dosya boyutunu gösteren bir tür rozet (Video, Sahne, Web, GIF, Resim) taşır.
+- **Ctrl+K**, **Ctrl+Shift+P**'nin yanındaki komut paletini açar; Bir duvar kağıdının adını yazmak onu listeler ve Enter bunu uygular. Ekranlara Git ve Sesleri Kapatma/Sesi Açma özelliklerini ekler.
+- Bir çalma listesini silmek veya temizlemek, bir çalma listesi öğesini kaldırmak ve Varsayılanları sıfırlamak, altı saniye boyunca Geri Al ile birlikte bir tost bırakır.
+- Ekranlar sayfasında, haritanın üzerindeki Duvar Kağıtları kartı sürüklenebilir: bu ekranı vermek için monitöre bir duvar kağıdı bırakın.
+- Performans bir Canlı maliyet kartıyla açılır: Motorun kendi CPU'su, son dakikada bir çubuk izi olarak her 2 saniyede bir örneklenir ve bu bilgisayarın katmanının tek tıklamayla desteklediği kalite ön ayarı.
+-Boş bir kütüphane, boş kalmak yerine bir damlaya davetiye çıkarır.
 
 <a id="benchmarks"></a>
 ## Ölçümler
 
-2026-12-23'te bu makinede ölçüldü: i7-7700K, GTX 1080, 16 GB RAM, toplam 5040x1920 üç ekran. Her çalışma 10 saniyelik örnekten önce oturması beklendi. CPU tek çekirdeğin payı; bellek özel baytlar.
+Bu makinede 2026-12-23'te ölçülmüştür: **i7-7700K, GTX 1080, 16 GB RAM, 5040×1920 boyutunda üç ekran**. Her çalışma 10 saniyelik bir numuneden önce tamamlandı. CPU bir çekirdeğin payıdır; bellek özel baytlardır.
 
 | İş yükü, üç çıktı | RustyWallpaper CPU | RustyWallpaper özel MB | frame-rust 2.3.3 CPU | frame-rust özel MB |
 |---|--:|--:|--:|--:|
@@ -119,12 +173,12 @@
 | Statik 2 katmanlı `.pkg` sahnesi | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
 
 - Her biri iki çalışma. frame-rust'ın video satırı kendi getirdiği `libmpv-2.dll` (libmpv 2.7), `gpu-next-zero-copy` arka ucu ve üç çıkışta da donanımsal çözme ile: %16.9 ve 1877 MB özel bellek; burada %12.0-12.4 ve 272-273 MB.
-- İkisi de sabit bir sahneyi ilk karesinden sonra park eder: bir kez çizim, GPU boşta, çalışma kümesi kırpılır, sonra bir şey değişene kadar hiçbir şey. frame-tools olayları bekler; bu motor saniyede iki kez uyanıp bakar.
+- Her ikisi de ilk kareden sonra sabit bir sahneyi park eder: bir boya, GPU boşta, çalışma seti kırpılır, ardından bir şeyler değişene kadar hiçbir şey yapılmaz. frame-tools olayları bekler; Bu motor bakmak için saniyede iki kez uyanıyor.
 
 <details>
 <summary><b>Her ölçüm ve nasıl alındığı</b></summary>
 
-Aynı sahneler, çalışma kümesi ile özel bellek karşılaştırması (30 fps, 3 çıkış):
+Aynı sahneler, özel belleğe karşı çalışma seti (30 fps, 3 çıkış):
 
 | Program | Çalışma kümesi MB | Özel MB |
 |---|---|---|
@@ -133,7 +187,7 @@ Aynı sahneler, çalışma kümesi ile özel bellek karşılaştırması (30 fps
 | frame-rust 2.3.3 `frame-tools run-scene`, hareketli `.pkg` | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`, sabit `.pkg` | 2 / 4 | 145 |
 
-Gerçek Wallpaper Engine sahnesi: "Stray Feline" (Atölye 3085606089: 13 katman, 2 efekt, 2 parçacık sistemi, 1 kukla, 8 betik), 30 fps, 70 saniye oturduktan sonra 5 tane 8 saniyelik örnek, medyan (aralık):
+Gerçek Wallpaper Engine sahnesi: "Başıboş Kedi" (Atölye 3085606089: 13 katman, 2 efekt, 2 parçacık sistemi, 1 kukla, 8 komut dosyası), 30 fps, 70 sn sabit, ardından 8 sn'lik 5 örnek, medyan (aralık):
 
 | Program | Ekranlar (çözünürlük) | CPU (tek çekirdeğin %) | Çalışma kümesi MB | Özel MB |
 |---|---|---|---|---|
@@ -143,26 +197,84 @@ Gerçek Wallpaper Engine sahnesi: "Stray Feline" (Atölye 3085606089: 13 katman,
 | RustyWallpaper motoru | 3 (5040x1920) | 6.2 (3.7-11.2) | 37-43 | 290-294 |
 
 - İkisi de varsayılan olarak her ekranı kapsar. Tek ekranlı satırlarda her motorun kendi ayarı kullanılır: frame-rust `--monitor`, bu motor `behavior.only_output` = `"primary"` (stüdyonun tek çıkış seçeneği, bir ekranın kararlı kimliğini de kabul eder). Ad eşleşmezse tüm çıkışlara düşer. frame-tools `--fps 30 --no-pause --mute` ile, bu motor varsayılan 30 fps ile çalıştı.
-- Oturma beklemesi çalışma kümesi için önemli: bu motor onu açılıştan sonra ve ardından her 60 saniyede kırpar; başlatmadan 12 saniye sonra alınan örnek, kararlı 37-40 MB yerine kırpma öncesi değeri (üç ekranda 191-195 MB) okur.
-- CPU aralıkları geniş ve çakışıyor; iki motor arasındaki farklar bu sahnenin çalışmadan çalışmaya yayılımı içinde. Özel bellek yakın: yeni bir sahnenin ilk karesinden sonra bu motor betik çöpünü toplar ve çalışma kümesini kırpar (frame-tools yüklenirken aynısını yapar). Bu, üç ekranlık sayıyı 299-301 MB'dan 290-294 MB'a indirdi, frame-tools'ta 289-294 MB; tek ekranlık sayı değişmedi (öncesi ve sonrası 259 MB), yani üç ekrandaki kazanç küçük. Tek ekran: 260 MB, frame-tools'ta 254 MB.
+- Yerleşik bekleme, çalışma seti için önemlidir: bu motor, çalıştırmadan sonra ve ardından her 60 saniyede bir keser, böylece başlatmadan 12 saniye sonra alınan bir örnek, sabit 37-40 MB yerine ön-kırpma çalışma setini (üç ekranda 191-195 MB) okur.
+- CPU aralıkları geniş ve örtüşüyor; iki motor arasındaki boşluklar bu sahnenin koşudan koşuya yayılımının içindedir. Özel hafıza yakındır: yeni bir sahnenin ilk karesinden sonra bu motor, komut dosyası çöplerini toplar ve çalışma setini kırpar (frame-tools'nin yükte yaptığı gibi). Bu, frame-tools'nin 289-294 MB'ına karşılık üç ekranlı rakamı 299-301 MB'tan 290-294 MB'a çıkardı; tek ekranlı rakam hareket etmedi (öncesi ve sonrası 259), bu nedenle üç ekranlı kazancı küçük olarak değerlendirin. Tek ekran: frame-tools' 254'e karşı 260 MB.
 - Wallpaper Engine'in kendisi (`wallpaper64.exe`) burada kurulu değil, o satır ölçülemez. frame-rust'ın README'si aynı sahneyi başka bir makinede Ryzen 9 8945H / Radeon 780M, 1080p30 için frame-rust'ta 44.9 MB çalışma kümesi / 226.0 MB özel, Wallpaper Engine'de 202.3 / 308.6 MB olarak veriyor.
 
 </details>
 
 ## Kullanım
 
-- **Duvar kağıdı eklemek** için **+ Ekle**'ye basın ya da dosyaları, klasörleri pencerenin üzerine bırakın. `%LOCALAPPDATA%\RustyWallpaper\library` içinde kalırlar.
-- **Uygula** seçili duvar kağıdını ekrana koyar. Her ekranın kendi duvar kağıdı ya da oynatma listesi olabilir (Kopyala ve Yay modları da var).
-- **Win+T** her yerden tam ekran duvar kağıdı seçicisini açar. Bildirim alanı simgesi stüdyoyu geri getirir.
-- **Tercihler**: soldurma ya da daireyle açılma geçişi, hız, sığdırma, beş görüntü ayarı, ses, fps sınırı ve duraklatma kuralları, gündüz/gece duvar kağıdı, vurgu rengi, başlangıç, güncelleme denetimi.
-- **Ekstralar**: 31 masaüstü bileşeni, Inspector'da düzenlenen sahne kullanıcı özellikleri, çok büyük videolar için ffmpeg "hafif" kopyası, Performans sayfasında kalite ön ayarları ve canlı sayaçlar.
-- Güncelleme denetimi yalnızca daha yeni bir sürüm olduğunu bildirir; hiçbir şey kendi kendine indirilmez ya da kurulmaz.
+- **+ Ekle** ile veya pencereye dosya veya klasörleri bırakarak **duvar kağıtları ekleyin**.
+- **Uygula** seçilen duvar kağıdını ekrana yerleştirir. Her ekranın kendi duvar kağıdı veya çalma listesi olabilir; Klonlama ve Yayılma modları da çalışır.
+- <kbd>Win</kbd>+<kbd>T</kbd>, tam ekran duvar kağıdı seçiciyi her yerden açar. Tepsi simgesi stüdyoyu geri getirir.
+- **Tercihler:** çapraz geçiş veya daire ortaya çıkarma geçişi, hız, uyum, beş görsel ayar, ses, fps sınırı ve duraklatma kuralları, gündüz/gece duvar kağıdı, vurgu rengi, başlatma ve güncelleme kontrolü.
+- **Ekstralar:** 31 masaüstü widget'ı, Inspector'da düzenlenen sahne kullanıcı özellikleri, büyük boyutlu videolar için bir ffmpeg "hafif" kopya, kalite ön ayarları ve Performans sayfasındaki canlı sayaçlar.
+- Güncelleme kontrolü yalnızca daha yeni bir sürümü bildirir; hiçbir şey kendi kendine indirilmez veya kurulmaz.
 
 ## Sınırlar
 
-- Atölye ya da topluluk tarayıcısı yok; bir kurulumu paylaşmak medya dosyalarını dışa aktarılmış kurulum dosyasıyla birlikte göndermek demek.
-- Uygulama türü Wallpaper Engine projeleri çalışmaz; web ve sahne projeleri çalışır.
+- Atölye veya topluluk tarayıcısı yok; bir kurulumun paylaşılması, medya dosyalarının dışa aktarılan bir kurulum dosyasıyla birlikte gönderilmesi anlamına gelir.
+- Uygulama tipi Wallpaper Engine projeleri çalışmıyor; web ve sahne projeleri bunu yapar.
 - Windows 11 x64 üzerinde oluşturulmuş ve test edilmiştir. Windows 10'de stüdyo Sağlam görünüme geri dönüyor ve henüz gerçek Windows 10 donanımı üzerinde çalıştırılmadı.
+
+<a id="under-the-hood"></a>
+## Kaputun altında
+
+<details>
+<summary><b>Klavye</b></summary>
+
+| Anahtarlar | Aksiyon |
+|---|---|
+| <kbd>Win</kbd>+<kbd>T</kbd> | Her yerden duvar kağıdı seçici; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd>, başka bir uygulama Win+T'ye sahip olduğunda da çalışır |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> veya <kbd>F1</kbd> | Komut paleti (duvar kağıtları ve stüdyo komutları) |
+| <kbd>/</kbd> | Kütüphane aramasına odaklanın (metin alanının dışında) |
+| <kbd>Space</kbd> | Oynatılan duvar kağıdını duraklatın veya devam ettirin (metin alanının dışında) |
+| <kbd>Esc</kbd> | Paleti, menüyü veya iletişim kutusunu kapatın ve arama alanını temizleyin |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Komut paletinde taşıyın ve seçin |
+
+</details>
+
+<details>
+<summary><b>Proje düzeni</b></summary>
+
+| Yol | Ne tutar |
+|---|---|
+| `src/` | Stüdyo: GPUI penceresi (`studio.rs`), sayfalar ve kontroller (`ui/`), 12 kullanıcı arayüzü çevirisi (`i18n.rs`, `i18n/`), `look.json` okuyucu ve motor istemcisi |
+| `vendor/litewall/` | Motor: `runtime/` denetleyici, `core/` paylaşılan kurallar (sığdır, duraklat, çalma listeleri, widget'lar), `win/` masaüstü ana bilgisayarı ve probları, `media/` Media Foundation kod çözücüsü ve D3D11 sunucusu |
+| `vendor/frame-rust/` | Sahneler ve web duvar kağıtları için satılan kasalar: `scene`, `render`, `script`, `audio`, `pkg`, `web` |
+| `tools/`, `installer/` | `package_addon.py` yayın zip'ini oluşturur; `make_installer.py` ve `rustywallpaper.iss` kurulum exe'sini oluşturur |
+| `release/identity.json` | Motorda derlenen depo ve güncelleme kontrolü URL'leri |
+
+</details>
+
+<details>
+<summary><b>Ortam değişkenleri</b></summary>
+
+| Değişken | Etki |
+|---|---|
+| `RUSTYFILES_LOOK` | `look.json`'nin izlenecek yolu; rustyfiles, eklentiyi başlattığında bunu ayarlar |
+| `RUSTYWALLPAPER_ENGINE` | Stüdyonun başlatıldığı motor exe'sinin yolu (varsayılan: stüdyo exe'sinin yanında) |
+| `RW_PAGE` | Stüdyonun açıldığı sayfa: `0` Yüklü, `1` Çalma Listeleri, `2` Tercihleri, `3` Performansı |
+| `RW_DEBUG` | Hata ayıklama günlüğü: motordan kare başına zamanlamalar ve `studio.log`'deki ekstra satırlar |
+| `RUST_LOG` | Stüdyo için günlük filtresi (`off`, `error`, `warn`, `info`, `debug`, `trace`) |
+| `RUSTYFILES_GLASS_STATS` | HyperGlass istatistik satırları (aynı zamanda hata ayıklama oturum açma özelliğini de açar) |
+| `RW_STUDIO_ALLOW_MULTI` | İkinci bir stüdyo sürecine izin ver |
+
+</details>
+
+<details>
+<summary><b>Nasıl yapılır</b></summary>
+
+Stüdyo, GPUI ile gpui-kit aracılığıyla çizilmiş bir Rust programıdır. Motor, stüdyonun başlattığı ve yerel bir boru üzerinden çalıştırdığı ayrı bir Rust programıdır. GitHub Actions, her iki ikili dosyayı da oluşturur ve her aktarımda temel testleri ve web ana bilgisayar testlerini çalıştırır; bir etiket zip dosyasını ve yükleyiciyi oluşturur ve bunları sürüme ekler.
+
+Karşılaştırmalar yukarıda adı geçen bir makinede ölçülen çalışmalardır. frame-rust satırları, frame-rust'nin aynı kutudaki kendi `frame-tools` ikili dosyasından gelir; Karşılaştırmalar notunda belirtildiği gibi Wallpaper Engine satırı frame-rust'nin README dosyasından alıntılanmıştır.
+
+</details>
+
+## Durum
+
+0.5.2 mevcut sürümdür. Windows 11 x64 üzerinde oluşturulmuş ve test edilmiştir; Windows 10'de stüdyo sağlam bir pencereye geri döner ve henüz Windows 10 donanımında çalıştırılmamıştır. Hata raporları ve çekme istekleri memnuniyetle karşılanır.
 
 <a id="build"></a>
 ## Derleme
@@ -176,6 +288,12 @@ cargo build --release
 ## Topluluk
 
 Sorular, fikirler ya da gösterilmeye değer bir duvar kağıdı: [Discord'a gelin](https://discord.gg/wj9ycNgHV6).
+
+Kendiniz bir şeyi değiştirmek ister misiniz? [CONTRIBUTING.md](CONTRIBUTING.md) derlemeye, testlere ve çekme isteği kurallarına sahiptir. Yapay zeka kodlama aracısı mı kullanıyorsunuz? Önce [AGENTS.md](AGENTS.md)'ye yönlendirin.
+
+## Teşekkürler
+
+[RustyFiles](https://github.com/gelenmedya/rustyfiles) görünümü ayarlayın: palet, HyperGlass yıkamalar ve `look.json` kuralı. Zed editöründeki [GPUI](https://gpui.rs) stüdyoyu çizer ve [gpui-kit](https://github.com/longbridge/gpui-kit) kontrollerini sağlar. [frame-rust](https://github.com/aliumutidiz/frame-rust) adresinden sağlanan kasalar; sahneler, SceneScript, sahne sesi, `.pkg` okuma, wgpu oluşturucu ve web duvar kağıtları ekler; lisansları `THIRD_PARTY_NOTICES.md`'dedir. [windows-rs](https://github.com/microsoft/windows-rs) ve kilit dosyasında listelenen diğer kasalarla oluşturulmuştur.
 
 ## Lisans
 

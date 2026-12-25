@@ -28,11 +28,25 @@
   A studio for every display, 31 desktop widgets and a live look at what the engine is doing.
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><h3>272 MB</h3>private memory for 4K video on three displays<br><sub>frame-rust 2.3.3: 1,877 MB</sub></td>
+    <td align="center" width="25%"><h3>31</h3>desktop widgets<br><sub>clocks, world time, equalizer, system stats</sub></td>
+    <td align="center" width="25%"><h3>12</h3>studio languages<br><sub>Turkish, German, Hindi, Malayalam, Gujarati and more</sub></td>
+    <td align="center" width="25%"><h3>5</h3>wallpaper kinds<br><sub>video, image, GIF, web page, scene</sub></td>
+  </tr>
+</table>
+
 <p align="center">
   <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
 </p>
 
 <p align="center">
@@ -44,28 +58,31 @@
   <a href="#what-it-does"><b>What it does</b></a> ·
   <a href="#screenshots"><b>Screenshots</b></a> ·
   <a href="#benchmarks"><b>Benchmarks</b></a> ·
+  <a href="#under-the-hood"><b>Under the hood</b></a> ·
   <a href="#build"><b>Build</b></a>
 </p>
 
 ## Install
 
-**Windows 10 (version 2004 or newer) or Windows 11, x64, with a Direct3D 11 GPU.** Web wallpapers use WebView2. Download from the [v0.5.2 release](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2):
+> **Needs:** Windows 10 (version 2004 or newer) or Windows 11, x64, and a Direct3D 11 GPU. Web wallpapers use WebView2.
+
+Download from the [v0.5.2 release](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2):
 
 | [Installer](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe) | [Portable zip](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip) |
 |---|---|
 | `rustywallpaper-0.5.2-setup-x64.exe` | `rustywallpaper-0.5.2-x64.zip` |
 | Per-user install to `%LOCALAPPDATA%\Programs\RustyWallpaper`, Start menu shortcut, optional desktop icon and an uninstall entry. No administrator rights. | Unzip anywhere and run `rustywallpaper.exe`. Keep `rustywallpaper.exe` and `rustywallpaper-engine.exe` together; the studio starts the engine itself. |
 
-Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstall. The binaries are not code-signed, so SmartScreen may ask once.
+> Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstall. The binaries are not code-signed, so SmartScreen may ask once.
 
 ## Highlights
 
 | Wallpapers and scenes | Displays and playlists | Playback controls |
 |---|---|---|
-| Video, still images, GIFs, web pages and Wallpaper Engine scenes, in one library. Works behind Explorer and in rustyfiles' shell mode. | Per-display wallpapers and playlists, Clone and Span layouts, a monitor map, and a wallpaper picker on **Win+T** from anywhere. | 31 desktop widgets, 4 fit modes, transitions, speed, audio, frame cap, pause rules, day/night wallpaper and accent colour. |
+| Video, still images, GIFs, web pages and Wallpaper Engine scenes, in one library. Works behind Explorer and in rustyfiles' shell mode. | Per-display wallpapers and playlists, Clone and Span layouts, a monitor map, and a wallpaper picker on <kbd>Win</kbd>+<kbd>T</kbd> from anywhere. | 31 desktop widgets, 4 fit modes, transitions, speed, audio, frame cap, pause rules, day/night wallpaper and accent colour. |
 
 - **A studio that shows the state.** The title bar pill says which wallpaper is live and why it is paused. Hover it to see each display.
-- **Keyboard.** **Ctrl+K** opens the command palette; **Ctrl+Shift+P** opens Preferences; **Win+T** opens the full-screen wallpaper picker.
+- **Keyboard.** <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd> opens the command palette; <kbd>Win</kbd>+<kbd>T</kbd> opens the full-screen wallpaper picker.
 - **A performance page with real numbers.** Live engine CPU (% of one core), memory, present rate, decoder count and uptime, with a one-minute trace and the preset this PC can handle.
 - **Lighter copies for heavy video.** Make a smaller ffmpeg copy, play it in place of the original and keep the original untouched.
 - **Scenes that are really editable.** Wallpaper Engine `.pkg` scenes run with their layers, effects, particles and scripts; scene user properties are edited in the Inspector.
@@ -88,11 +105,36 @@ Your library and settings in `%LOCALAPPDATA%\RustyWallpaper` survive an uninstal
 - **Apply and arrange.** Put the selected wallpaper on screen with **Apply**. Each display can have its own wallpaper or playlist, with **Clone** and **Span** modes too.
 - **Tune playback.** Fit, fill, stretch and centre; playback speed; crossfade or circle-reveal transitions; five visual adjustments; audio; frame rate cap; pause rules; day/night wallpaper; accent colour.
 - **Use widgets.** 31 desktop widgets, including clocks, world time and an equalizer. Choose the shared layout or a wallpaper's own, then edit a widget's preview and position.
-- **Control from the keyboard.** **Ctrl+K** opens the command palette: type a wallpaper's name and press Enter to apply it; it also adds **Go to Displays** and **Mute / unmute sounds**. **Ctrl+Shift+P** opens Preferences; **Win+T** opens the wallpaper picker anywhere.
+- **Control from the keyboard.** <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd> opens the command palette: type a wallpaper's name and press <kbd>Enter</kbd> to apply it, or pick a studio command such as **Go to Preferences** or **Mute / unmute sounds**. <kbd>Win</kbd>+<kbd>T</kbd> opens the wallpaper picker anywhere.
 - **Performance.** The page opens with a live cost card: engine CPU (% of one core) over the last minute, present rate, memory, decoders and uptime, with the quality preset this PC supports.
 - **Lighter copies.** Make a lighter ffmpeg copy for oversized videos and play that instead.
 - **Undo mistakes.** Deleting or clearing a playlist, removing a playlist item and Reset defaults leave a six-second Undo toast.
 - **Keep a setup portable.** Assign wallpapers, save a playlist, export a setup file and import it on another PC. The update check only reports a newer version; nothing downloads or installs itself.
+
+<details>
+<summary><b>Every feature in detail</b></summary>
+
+**Wallpapers.** Video files, still images and GIFs; web pages (`.html` or a folder with a `project.json` of type `web`); Wallpaper Engine scenes (a `.pkg` archive or a scene folder). Every entry in the library carries a kind badge and shows its size on hover.
+
+**Displays and playlists.** Each display gets its own wallpaper or playlist; **Clone** fills every display with one wallpaper and **Span** stretches one across them. The Displays page maps every monitor and lists the wallpaper cards; drag a card onto a monitor to give it that wallpaper. Playlists play in order or shuffled.
+
+**Playback.** Fit modes fill, fit, stretch and centre; speed; crossfade or circle-reveal transitions and their length; five visual adjustments (brightness, contrast, saturation, hue, sharpness); audio volume and mute; frame rate cap; pause rules for a fullscreen app, a focused app, a covered display, battery power, a remote session and a day/night schedule.
+
+**Widgets.** 31 desktop widgets, including clocks, world time, an equalizer and system stats. Choose the shared layout or a wallpaper's own, edit the selected widget's properties with a live preview beside the editor, drag its position and lock them in place.
+
+**Performance.** A live cost card shows engine CPU as a share of one core sampled every 2 s over the last minute, private memory against this PC's total, present rate, decoder count, uptime and the quality preset this PC's tier supports.
+
+**Command palette.** <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd> opens it. Type to filter wallpapers and commands: every page, Apply, pause, mute, restore desktop, refresh library, library folder, add wallpaper, fit modes, the animation setting and reset preferences. Arrow keys move, <kbd>Enter</kbd> runs the row, <kbd>Esc</kbd> closes.
+
+**Lighter copies.** Make a smaller ffmpeg copy of an oversized video with a preset or custom settings, play it in place of the original and keep the original untouched. The encode runs at below-normal priority on half the cores and asks first when asked.
+
+**Scenes and web.** The selected scene or web project lists its `project.json` properties in the Inspector (switches, choices, text, colours, sliders). Edits are saved in `web-props.json` and sent to the engine. Web and scene wallpapers pause while windows cover them.
+
+**Setup files.** Export writes settings, widget profiles, playlists, favourites and the library list to one JSON file; Import loads them back and reports media that is missing.
+
+**Diagnostics.** `studio.log`, `crash.log` and `glass.log` sit in `%LOCALAPPDATA%\RustyWallpaper`; Preferences has **Open log folder**, and the repository carries bug and feature issue forms.
+
+</details>
 
 ### New in 0.5.2
 
@@ -161,7 +203,7 @@ Real Wallpaper Engine scene: "Stray Feline" (Workshop 3085606089: 13 layers, 2 e
 
 - **Add wallpapers** with **+ Add** or by dropping files or folders on the window.
 - **Apply** puts the selected wallpaper on screen. Each display can have its own wallpaper or a playlist; Clone and Span modes work too.
-- **Win+T** opens the full-screen wallpaper picker from anywhere. The tray icon brings the studio back.
+- <kbd>Win</kbd>+<kbd>T</kbd> opens the full-screen wallpaper picker from anywhere. The tray icon brings the studio back.
 - **Preferences:** crossfade or circle-reveal transition, speed, fit, five visual adjustments, audio, fps cap and pause rules, day/night wallpaper, accent colour, startup and update check.
 - **Extras:** 31 desktop widgets, scene user properties edited in the Inspector, an ffmpeg "light" copy for oversized videos, quality presets and live counters on the Performance page.
 - The update check only reports a newer version; nothing downloads or installs itself.
@@ -172,6 +214,63 @@ Real Wallpaper Engine scene: "Stray Feline" (Workshop 3085606089: 13 layers, 2 e
 - Shader files (`.glsl`, `.frag`) need a Shadertoy `mainImage` function and get `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iFrameRate`, `iMouse` and `iDate`. `iChannel0` to `iChannel3` can read the sound or a helper shader; pictures, video, cube maps and the raw sound wave do not work yet.
 - App-type Wallpaper Engine projects do not run; web and scene projects do.
 - Built and tested on Windows 11 x64. On Windows 10 the studio falls back to the Solid look and has not been run on real Windows 10 hardware yet.
+
+## Under the hood
+
+<details>
+<summary><b>Keyboard</b></summary>
+
+| Keys | Action |
+|---|---|
+| <kbd>Win</kbd>+<kbd>T</kbd> | Wallpaper selector, from anywhere; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd> also works when another app owns Win+T |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd> | Command palette (wallpapers and studio commands) |
+| <kbd>/</kbd> | Focus the library search (outside a text field) |
+| <kbd>Space</kbd> | Pause or resume the playing wallpaper (outside a text field) |
+| <kbd>Esc</kbd> | Close the palette, a menu or a dialog, and clear the search field |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Move and choose in the command palette |
+
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+| Path | What it holds |
+|---|---|
+| `src/` | The studio: the GPUI window (`studio.rs`), pages and controls (`ui/`), the 12 UI translations (`i18n.rs`, `i18n/`), the `look.json` reader and the engine client |
+| `vendor/litewall/` | The engine: `runtime/` controller, `core/` shared rules (fit, pause, playlists, widgets), `win/` desktop host and probes, `media/` Media Foundation decoder and D3D11 presenter |
+| `vendor/frame-rust/` | Vendored crates for scenes and web wallpapers: `scene`, `render`, `script`, `audio`, `pkg`, `web` |
+| `tools/`, `installer/` | `package_addon.py` builds the release zip; `make_installer.py` and `rustywallpaper.iss` build the setup exe |
+| `release/identity.json` | Repository and update-check URLs compiled into the engine |
+
+</details>
+
+<details>
+<summary><b>Environment variables</b></summary>
+
+| Variable | Effect |
+|---|---|
+| `RUSTYFILES_LOOK` | Path of the `look.json` to follow; rustyfiles sets it when it launches the add-on |
+| `RUSTYWALLPAPER_ENGINE` | Path of the engine exe the studio starts (default: beside the studio exe) |
+| `RW_PAGE` | Page the studio opens on: `0` Installed, `1` Playlists, `2` Preferences, `3` Performance |
+| `RW_DEBUG` | Debug logging: per-frame timings from the engine and extra lines in `studio.log` |
+| `RUST_LOG` | Log filter for the studio (`off`, `error`, `warn`, `info`, `debug`, `trace`) |
+| `RUSTYFILES_GLASS_STATS` | HyperGlass statistics lines (also turns debug logging on) |
+| `RW_STUDIO_ALLOW_MULTI` | Allow a second studio process |
+
+</details>
+
+<details>
+<summary><b>How it is made</b></summary>
+
+The studio is a Rust program drawn with GPUI through gpui-kit. The engine is a separate Rust program that the studio starts and drives over a local pipe. GitHub Actions builds both binaries and runs the core tests and the web host tests on every push; a tag builds the zip and the installer and attaches them to the release.
+
+The benchmarks are runs measured on the one machine named above. The frame-rust rows come from frame-rust's own `frame-tools` binary on the same box; the Wallpaper Engine row is quoted from frame-rust's README, as the Benchmarks note says.
+
+</details>
+
+## Status
+
+0.5.2 is the current release. Built and tested on Windows 11 x64; on Windows 10 the studio falls back to a solid window and has not been run on Windows 10 hardware yet. Bug reports and pull requests are welcome.
 
 ## Build
 
@@ -186,6 +285,10 @@ Produces `rustywallpaper.exe` (studio, the root package) and `rustywallpaper-eng
 Questions, ideas, or a wallpaper worth showing off: [join the Discord](https://discord.gg/wj9ycNgHV6).
 
 Want to change something yourself? [CONTRIBUTING.md](CONTRIBUTING.md) has the build, the tests and the pull request rules. Using an AI coding agent? Point it at [AGENTS.md](AGENTS.md) first.
+
+## Thanks
+
+[RustyFiles](https://github.com/gelenmedya/rustyfiles) set the look: the palette, the HyperGlass washes and the `look.json` rule. [GPUI](https://gpui.rs) from the Zed editor draws the studio, and [gpui-kit](https://github.com/longbridge/gpui-kit) supplies its controls. The vendored crates from [frame-rust](https://github.com/aliumutidiz/frame-rust) add scenes, SceneScript, scene audio, `.pkg` reading, the wgpu renderer and web wallpapers; their licenses are in `THIRD_PARTY_NOTICES.md`. Built with [windows-rs](https://github.com/microsoft/windows-rs) and other crates listed in the lockfile.
 
 ## License
 

@@ -28,15 +28,29 @@
   每个显示器都有一个工作室，31 个桌面小部件，并且可以实时查看引擎正在做什么。
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><h3>272 MB</h3> 用于在三台显示​​器上播放 4K 视频的专用内存<br><sub>frame-rust 2.3.3：1,877 MB</sub></td>
+    <td align="center" width="25%"><h3>31</h3>桌面小部件<br><sub>时钟、世界时间、均衡器、系统统计</sub></td>
+    <td align="center" width="25%"><h3>12</h3>工作室语言<br><sub>土耳其语、德语、印地语、马拉雅拉姆语、古吉拉特语等</sub></td>
+    <td align="center" width="25%"><h3>5</h3>壁纸种类<br><sub>视频、图片、GIF、网页、场景</sub></td>
+  </tr>
+</table>
+
 <p align="center">
-  <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="最新发布"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 和 11">
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/latest"><img src="https://img.shields.io/github/v/release/pham-noah/rustywallpaper?style=for-the-badge&logo=github&color=FF6A1F" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Rust-native-171717?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="麻省理工学院许可证"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/studio-installed.png" alt="工作室：壁纸库、状态栏里的正在播放的壁纸、所选壁纸的控制项" width="100%">
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-FF6A1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the installer"></a>
+  <a href="https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip"><img src="https://img.shields.io/badge/Portable_zip-232326?style=for-the-badge" alt="Download the portable zip"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/studio-installed.png" alt="RustyWallpaper studio: the installed wallpaper library, the active video wallpaper and its inspector" width="100%">
 </p>
 
 <p align="center">
@@ -44,73 +58,113 @@
   <a href="#what-it-does"><b>它能做什么</b></a> ·
   <a href="#screenshots"><b>截图</b></a> ·
   <a href="#benchmarks"><b>性能测试</b></a> ·
+  <a href="#under-the-hood"><b>底层实现</b></a> ·
   <a href="#build"><b>构建</b></a>
 </p>
 
 <a id="install"></a>
 ## 安装
 
-**Windows 10（2004 版或更高版本）或 Windows 11、x64，带有 Direct3D 11 GPU。** 网页壁纸使用 WebView2。从 [v0.5.2 版本](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2) 下载：
+> **需要：** Windows 10（2004 版或更高版本）或 Windows 11、x64 和 Direct3D 11 GPU。网页壁纸使用WebView2。
+
+从 [v0.5.2 版本](https://github.com/pham-noah/rustywallpaper/releases/tag/v0.5.2) 下载：
 
 | [安装程序](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-setup-x64.exe) | [压缩包](https://github.com/pham-noah/rustywallpaper/releases/download/v0.5.2/rustywallpaper-0.5.2-x64.zip) |
 |---|---|
 | `rustywallpaper-0.5.2-setup-x64.exe` | `rustywallpaper-0.5.2-x64.zip` |
 | 每用户安装到 `%LOCALAPPDATA%\Programs\RustyWallpaper`、开始菜单快捷方式、可选桌面图标和卸载条目。没有管理员权限。 | 解压到任意位置并运行 `rustywallpaper.exe`。将 `rustywallpaper.exe` 和`rustywallpaper-engine.exe`放在一起；工作室自行启动引擎。 |
 
-`%LOCALAPPDATA%\RustyWallpaper` 中的媒体库和设置在卸载后仍然有效。二进制文件没有代码签名，因此 SmartScreen 可能会询问一次。
+> `%LOCALAPPDATA%\RustyWallpaper` 中的库和设置在卸载后仍然有效。二进制文件没有代码签名，因此 SmartScreen 可能会询问一次。
 
 ## 亮点
 
 | 壁纸和场景 | 显示器与播放列表 | 播放控制 |
 |---|---|---|
-| 视频、静态图像、GIF、网页和 Wallpaper Engine 场景尽在一个库中。在资源管理器后面和 rustyfiles 的 shell 模式下工作。 | 每台显示器独立的壁纸和播放列表、克隆与跨屏布局、显示器地图，以及随处可用的 **Win+T** 壁纸选择器。 | 31 个桌面小部件、4 种适配模式、过渡、速度、音频、帧上限、暂停规则、日/夜壁纸和强调色。 |
+| 视频、静态图像、GIF、网页和 Wallpaper Engine 场景尽在一个库中。在资源管理器后面和 rustyfiles 的 shell 模式下工作。 | 随时随地在 <kbd>Win</kbd>+<kbd>T</kbd> 上提供每显示器壁纸和播放列表、克隆和跨度布局、监视器地图和壁纸选择器。 | 31 个桌面小部件、4 种适合模式、过渡、速度、音频、帧上限、暂停规则、日/夜壁纸和强调色。 |
 
-- **显示状态的工作室。** 标题栏的状态胶囊显示哪个壁纸处于活动状态以及为何暂停。将鼠标悬停其上可查看每台显示器。
-- **键盘。** **Ctrl+K** 打开命令面板； **Ctrl+Shift+P** 打开首选项； **Win+T** 打开全屏壁纸选择器。
-- **有真实数据的性能页面。** 实时引擎 CPU（单核百分比）、内存、当前速率、解码器数量和运行时间，附最近一分钟的轨迹，以及这台 PC 支持的预设。
-- **给大体积视频做更轻的副本。** 制作更小的 ffmpeg 副本，用它代替原文件播放，并且不改动原文件。
+- **显示状态的工作室。** 标题栏药丸显示哪个壁纸处于活动状态以及为何暂停。将其悬停以查看每个显示。
+- **键盘。** <kbd>Ctrl</kbd>+<kbd>K</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 或 <kbd>F1</kbd> 打开命令面板； <kbd>Win</kbd>+<kbd>T</kbd> 打开全屏壁纸选择器。
+- **包含真实数据的性能页面。** 实时引擎 CPU（占一个核心的百分比）、内存、当前速率、解码器计数和正常运行时间，以及一分钟跟踪和该 PC 可以处理的预设。
+- **针对重视频的较轻副本。** 制作较小的 ffmpeg 副本，在原始版本的位置播放它并保持原始版本不变。
 - **真正可编辑的场景。** Wallpaper Engine `.pkg` 场景与其图层、效果、粒子和脚本一起运行；场景的用户属性在检查器中编辑。
 - **4K 视频上的内存。** 三台显示器上的 4K 视频使用 272–273 MB 专用内存，而 frame-rust 的 libmpv 管道则使用 1,877 MB；请参阅[基准](#benchmarks)。
-- **更多控制。** 自动暂停规则、电源和远程会话规则、日/夜时间表、播放列表随机播放和循环、导出和导入设置文件。
+- **更多控制。** 自动暂停规则、电池和远程会话规则、日/夜时间表、播放列表随机播放和循环、导出和导入设置文件。
 
 <a id="screenshots"></a>
 ## 截图
 
 | 小部件 | 显示器 |
 |:---:|:---:|
-| <img src="docs/screenshots/studio-widgets.png" alt="小部件: 活动桌面小部件和实时预览" width="100%"> | <img src="docs/screenshots/studio-displays.png" alt="显示器: 监控地图和每台显示器的壁纸卡" width="100%"> |
+| <img src="docs/screenshots/studio-widgets.png" alt="Widgets page: active desktop widgets and live previews" width="100%"> | <img src="docs/screenshots/studio-displays.png" alt="Displays page: monitor map and per-display wallpaper cards" width="100%"> |
 | **31 个小部件：** 时钟、世界时间、均衡器卡、布局编辑器和实时预览。 | **每个显示器都有自己的：**映射布局，为每台显示器分配壁纸，再把壁纸拖到地图上。 |
 | **偏好设置** | **性能** |
-| <img src="docs/screenshots/studio-preferences.png" alt="偏好设置: 外观、播放和更轻的副本" width="100%"> | <img src="docs/screenshots/studio-performance.png" alt="性能: 实时引擎趋势和播放预设" width="100%"> |
+| <img src="docs/screenshots/studio-preferences.png" alt="Preferences page: appearance, playback and lighter copies" width="100%"> | <img src="docs/screenshots/studio-performance.png" alt="Performance page: live engine trend and playback presets" width="100%"> |
 | 强调色、字体、文本大小、动画、过渡、播放和更轻的副本。 | 实时 CPU 和内存轨迹、质量预设、帧率、渲染大小和质量调节。 |
 
 <a id="what-it-does"></a>
 ## 它能做什么
 
 - **选择壁纸。** 视频、静态图像、GIF、网页和 Wallpaper Engine `.pkg` 场景。使用 **+ 添加** 添加它们或将文件或文件夹拖放到窗口上；它们保存在`%LOCALAPPDATA%\RustyWallpaper\library`。
-- **应用并排列。**使用**应用**将选定的壁纸放在屏幕上。每台显示器都可以有自己的壁纸或播放列表，也有**克隆**和**跨屏**模式。
-- **调整播放。** 适应、填充、拉伸和居中；播放速度；交叉淡入淡出或圆形显示过渡；五种画面调整；音频；帧率上限；暂停规则；日/夜壁纸；强调色。
+- **应用并排列。**使用**应用**将选定的壁纸放在屏幕上。每个显示器都可以有自己的壁纸或播放列表，也有**克隆**和**跨度**模式。
+- **调整播放。** 适合、填充、拉伸和居中；播放速度；交叉淡入淡出或圆形显示过渡；五种视觉调整；声音的;帧速率上限；暂停规则；白天/夜晚壁纸；强调色。
 - **使用小部件。** 31 个桌面小部件，包括时钟、世界时间和均衡器。选择共享布局或壁纸自己的布局，然后编辑小部件的预览和位置。
-- **键盘操作。** **Ctrl+K** 打开命令面板：输入壁纸名称后按 Enter 即可应用；命令面板还包含"转到显示器"和"静音/取消静音"。 **Ctrl+Shift+P** 打开首选项； **Win+T** 在任何地方打开壁纸选择器。
-- **性能。** 该页面将打开一个实时开销卡片：最近一分钟的引擎 CPU（单核百分比）、当前速率、内存、解码器数量和运行时间，以及这台 PC 支持的质量预设。
-- **更轻的副本。** 为超大视频制作更轻的 ffmpeg 副本并播放它。
-- **撤销操作。** 删除或清空播放列表、移除播放列表条目以及重置默认值后，会显示带"撤销"的六秒提示。
-- **让设置可以带走。** 分配壁纸、保存播放列表、导出设置文件并将其导入到另一台电脑上。更新检查仅报告较新的版本；没有任何内容会自行下载或安装。
+- **从键盘控制。** <kbd>Ctrl</kbd>+<kbd>K</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 或 <kbd>F1</kbd> 打开命令面板：输入壁纸名称并按 <kbd>Enter</kbd> 应用它，或选择工作室命令，例如 **转到首选项** 或 **静音/取消静音声音**。 <kbd>Win</kbd>+<kbd>T</kbd> 在任何地方打开壁纸选择器。
+- **性能。** 该页面将打开一个实时成本卡：最后一分钟的引擎 CPU（一个核心的百分比）、当前速率、内存、解码器和正常运行时间，以及该 PC 支持的质量预设。
+- **较轻的副本。** 为超大视频制作较轻的 ffmpeg 副本并播放。
+- **撤消错误。** 删除或清除播放列表、删除播放列表项目和重置默认值会留下六秒的撤消提示。
+- **保持设置便携。** 分配壁纸、保存播放列表、导出设置文件并将其导入到另一台电脑上。更新检查仅报告较新的版本；没有任何内容会自行下载或安装。
+
+<details>
+<summary><b>每个功能细节</b></summary>
+
+**壁纸。** 视频文件、静态图像和 GIF；网页（`.html` 或具有 `web` 类型的 `project.json` 的文件夹）； Wallpaper Engine 场景（`.pkg` 存档或场景文件夹）。图书馆中的每个条目都带有一个徽章，并在悬停时显示其大小。
+
+**显示器和播放列表。** 每个显示器都有自己的壁纸或播放列表； **克隆**用一张壁纸填充每个显示器，而**跨度**则在它们之间延伸一张壁纸。显示页面映射每个显示器并列出壁纸卡；将一张卡片拖到显示器上即可为其设置壁纸。播放列表按顺序播放或随机播放。
+
+**播放。** 适合模式填充、适合、拉伸和居中；速度;交叉淡入淡出或圆形显示过渡及其长度；五种视觉调整（亮度、对比度、饱和度、色调、锐度）；音量和静音；帧速率上限；全屏应用程序、聚焦应用程序、覆盖显示屏、电池电量、远程会话和日/夜时间表的暂停规则。
+
+**小部件。** 31 个桌面小部件，包括时钟、世界时间、均衡器和系统统计数据。选择共享布局或壁纸自己的布局，使用编辑器旁边的实时预览编辑所选小部件的属性，拖动其位置并将其锁定到位。
+
+**性能。** 实时成本卡显示引擎 CPU 在最后一分钟内每 2 秒采样一次的一个核心的份额、专用内存与这台 PC 的总速率、当前速率、解码器计数、正常运行时间以及这台 PC 层支持的质量预设。
+
+**命令面板。** <kbd>Ctrl</kbd>+<kbd>K</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 或 <kbd>F1</kbd> 打开它。键入以过滤壁纸和命令：每页、应用、暂停、静音、恢复桌面、刷新库、库文件夹、添加壁纸、适合模式、动画设置和重置首选项。方向键移动，<kbd>Enter</kbd> 运行该行，<kbd>Esc</kbd> 关闭。
+
+**较轻的副本。** 使用预设或自定义设置制作超大视频的较小 ffmpeg 副本，代替原始文件播放并保持原始文件不变。编码在一半的核心上以低于正常的优先级运行，并在被询问时首先询问。
+
+**场景和 Web。** 选定的场景或 Web 项目在检查器中列出其 `project.json` 属性（开关、选择、文本、颜色、滑块）。编辑内容保存在 `web-props.json` 中并发送到引擎。网页和场景壁纸会在窗口覆盖时暂停。
+
+**设置文件。** 将写入设置、小部件配置文件、播放列表、收藏夹和库列表导出到一个 JSON 文件；导入将它们加载回来并报告丢失的媒体。
+
+**诊断。** `studio.log`、`crash.log` 和 `glass.log` 位于 `%LOCALAPPDATA%\RustyWallpaper` 中；首选项有**打开日志文件夹**，存储库包含错误和功能问题表单。
+
+</details>
+
+### 0.5.2 中的新增功能
+
+- 整个工作室支持 12 种语言：土耳其语、德语、西班牙语、法语、巴西葡萄牙语、俄语、简体中文和繁体中文、日语、印地语、马拉雅拉姆语和古吉拉特语。它遵循`look.json`的`language`，然后是`--lang`，然后是Windows；未知的语言回归到英语。
+- 工作室遵循 rustyfiles 的 `look.json`：主题和颜色、口音、字体和文本大小、语言、窗口材料和 HyperGlass。如果没有文件，它仍然会读取较旧的 RustyFiles `settings.toml`。支持 Windows 10 2004 及更新版本，具有 Mica 不可用的实心窗口。
+- 当窗口覆盖网页和场景壁纸时，它们会暂停，并且完全覆盖的输出不会前进任何帧。一个渲染器中的可见监视器共享一个解码和一个高级。
+- 选定的玻璃标签具有更清晰的镜片，并且在窗口最大化时平放。
+- 较轻的副本在一半核心上以低于正常的优先级进行编码，并且在询问时在制作副本之前会出现确认信息。
+- 实时成本报告引擎自己的 CPU 和私有内存作为该 PC 的份额，以及总 RAM 和核心数量。
+- 诊断：`studio.log`、`crash.log` 和 `glass.log`、打开日志文件夹按钮以及 GitHub 错误和功能表单。
+- Windows 10 经典 shell 检测已修复，因此丢失 DefView 的 Progman 仍算作 shell。
+- 自述文件有一个新的首页，其中包含徽标、屏幕截图和亮点，并翻译成所有 12 种语言。
 
 ### 0.5.1 的新内容
 
-- 标题栏的状态胶囊会说明壁纸为什么暂停（"已暂停 · 此显示器上有全屏应用""已暂停 · 被应用规则暂停"），悬停时列出每台显示器。
-- 壁纸库的方块上有类型徽标（视频、场景、网页、GIF、图片），悬停时显示文件大小。
-- 除 Ctrl+Shift+P 外，Ctrl+K 也能打开命令面板；输入壁纸名字会列出来，按 Enter 即应用。另外新增"前往显示器"和静音 / 取消静音。
-- 删除或清空播放列表、移除播放列表条目、重置默认设置后，都会留下一个带"撤销"的提示条，持续六秒。
-- 在显示器页面，地图上方的壁纸卡片可以拖动：把壁纸拖到某台显示器上，就把这块屏幕交给它。
-- 性能页面打开时最先看到的是实时开销卡片：引擎自己的 CPU 占用（单核百分比，每 2 秒采样一次）以柱状曲线显示最近一分钟，并提供这台电脑档位支持的质量预设，一键应用。
-- 壁纸库为空时会邀请你拖入文件，不再只是一片空白。
+- 标题栏药丸说明壁纸暂停的原因（"已暂停·在此显示器上全屏"、"已暂停·按应用程序规则暂停"）并列出悬停时的每个显示器。
+- 库图块带有一种徽章（视频、场景、Web、GIF、图像），鼠标悬停时显示文件大小。
+- **Ctrl+K** 打开 **Ctrl+Shift+P** 旁边的命令面板；输入壁纸的名称会将其列出，然后按 Enter 键应用它。添加转到显示和静音/取消静音声音。
+- 删除或清除播放列表、删除播放列表项目和重置默认值会留下一个带有撤消功能的吐司六秒钟。
+- 在"显示"页面上，地图上方的壁纸卡可拖动：将壁纸拖放到监视器上即可显示。
+- 性能通过实时成本卡打开：引擎自己的 CPU 每 2 秒采样一次，作为最后一分钟的条形轨迹，并且只需单击一下即可实现该 PC 层支持的质量预设。
+- 一个空的图书馆会让人掉落而不是一片空白。
 
 <a id="benchmarks"></a>
 ## 性能测试
 
-2026-12-23 在本机测得：i7-7700K、GTX 1080、16 GB 内存，三台显示器合计 5040x1920。每次运行先稳定下来，再采样 10 秒。CPU 是单核的占比；内存是私有字节。
+测量时间为 2026 年 12 月 23 日，在此机器上：**i7-7700K、GTX 1080、16 GB RAM、三个跨度为 5040×1920 的显示器**。每次运行在 10 秒采样之前稳定。 CPU是一个核心的份额；内存是私有字节。
 
 | 工作负载（三路输出） | RustyWallpaper CPU | RustyWallpaper 私有内存 MB | frame-rust 2.3.3 CPU | frame-rust 私有内存 MB |
 |---|--:|--:|--:|--:|
@@ -119,12 +173,12 @@
 | 静态 2 层 `.pkg` 场景 | 1.2 / 1.2% | 156 | 0.0 / 0.3% | 145 |
 
 - 每项各跑两次。frame-rust 的视频那一行用的是它自带的 `libmpv-2.dll`（libmpv 2.7），后端 `gpu-next-zero-copy`，三路输出全部硬件解码：16.9% 和 1877 MB 私有内存，本程序是 12.0-12.4% 和 272-273 MB。
-- 两者在静态场景画完第一帧后都会停下：只画一次，GPU 空闲，修剪工作集，之后有变化才动。frame-tools 等待事件；本引擎每秒醒两次查看。
+- 两者都在第一帧后停放静止场景：一次绘制、GPU 空闲、修剪工作集，然后什么都不做，直到发生变化。 frame-tools 等待事件；该引擎每秒唤醒两次以进行查看。
 
 <details>
 <summary><b>每次测量以及测量方法</b></summary>
 
-同样的场景，工作集与私有内存对比（30 fps，3 路输出）：
+相同的场景，针对私有内存的工作集（30 fps，3 个输出）：
 
 | 程序 | 工作集 MB | 私有内存 MB |
 |---|---|---|
@@ -133,7 +187,7 @@
 | frame-rust 2.3.3 `frame-tools run-scene`，动态 `.pkg` | 20 / 20 | 149 |
 | frame-rust 2.3.3 `frame-tools run-scene`，静态 `.pkg` | 2 / 4 | 145 |
 
-真实的 Wallpaper Engine 场景："Stray Feline"（创意工坊 3085606089：13 个图层、2 个特效、2 个粒子系统、1 个布偶、8 个脚本），30 fps，稳定 70 秒后再取 5 个 8 秒样本，中位数（范围）：
+真实的 Wallpaper Engine 场景："Stray Feline"（研讨会 3085606089：13 层、2 个效果、2 个粒子系统、1 个木偶、8 个脚本），30 fps，70 s 稳定，然后 5 个 8 s 的样本，中值（范围）：
 
 | 程序 | 显示器（分辨率） | CPU（单核百分比） | 工作集 MB | 私有内存 MB |
 |---|---|---|---|---|
@@ -143,26 +197,84 @@
 | RustyWallpaper 引擎 | 3 (5040x1920) | 6.2 (3.7-11.2) | 37-43 | 290-294 |
 
 - 两者默认覆盖所有显示器。单显示器那几行用的是各自的设置：frame-rust 用 `--monitor`，本引擎用 `behavior.only_output` = `"primary"`（工作室的单输出选项，也接受显示器的稳定标识）。名字对不上时退回全部输出。frame-tools 用 `--fps 30 --no-pause --mute` 运行，本引擎用默认的 30 fps。
-- 稳定等待对工作集很重要：本引擎在启动后以及之后每 60 秒修剪工作集，所以启动 12 秒时采样读到的是修剪前的值（三台显示器 191-195 MB），而不是稳定的 37-40 MB。
-- CPU 的范围很宽而且相互重叠；两个引擎之间的差距在这个场景的逐次波动范围内。私有内存很接近：新场景画完第一帧后，本引擎会回收脚本垃圾并修剪工作集（frame-tools 在加载时也这么做）。这让三台显示器的数字从 299-301 MB 降到 290-294 MB，frame-tools 是 289-294 MB；单显示器的数字没有变化（前后都是 259 MB），所以三台显示器的这点收益只能算小。单台显示器：260 MB，frame-tools 为 254 MB。
+- 确定的等待对于工作集很重要：该引擎在启动后会对其进行调整，然后每 60 秒进行一次调整，因此启动后 12 秒采集的样本会读取其预调整工作集（三个显示器上为 191-195 MB），而不是其稳定的 37-40 MB。
+- CPU范围宽且重叠；两个引擎之间的间隙位于该场景的运行范围内。私有内存关闭：在新场景的第一帧之后，该引擎收集其脚本垃圾并修剪工作集（如 frame-tools 在加载时所做的那样）。这将三显示器的数字从 299-301 MB 移动到 290-294 MB，而 frame-tools 为 289-294 MB；单显数字没有移动（前后259），因此将三显增益视为较小。一台显示器：260 MB，而 frame-tools 为 254。
 - Wallpaper Engine 本身（`wallpaper64.exe`）这里没有安装，所以它的数据无法测量。frame-rust 的 README 把同一个场景放在另一台机器 Ryzen 9 8945H / Radeon 780M、1080p30 上：frame-rust 是 44.9 MB 工作集 / 226.0 MB 私有内存，Wallpaper Engine 是 202.3 / 308.6 MB。
 
 </details>
 
 ## 使用
 
-- **添加壁纸**：点 **+ 添加**，或者把文件、文件夹拖到窗口上。它们会留在 `%LOCALAPPDATA%\RustyWallpaper\library`。
-- **应用** 把选中的壁纸放到屏幕上。每台显示器可以有各自的壁纸或播放列表（还有克隆和跨屏模式）。
-- **Win+T** 在任何地方都能打开全屏壁纸选择器。托盘图标可以把工作室叫回来。
-- **偏好设置**：淡入淡出或圆形展开过渡、速度、填充方式、五项画面调整、声音、帧率上限和暂停规则、日夜壁纸、主题色、开机启动、更新检查。
-- **更多功能**：31 个桌面小部件、在检查器里编辑场景的用户属性、给超大视频用的 ffmpeg"轻量"副本、性能页面上的质量预设和实时计数。
-- 更新检查只会提示有新版本，不会自行下载或安装任何东西。
+- **使用 **+ 添加** 添加壁纸** 或通过将文件或文件夹拖放到窗口上。
+- **应用**将选定的壁纸显示在屏幕上。每个显示器都可以有自己的壁纸或播放列表；克隆和跨度模式也可以使用。
+- <kbd>Win</kbd>+<kbd>T</kbd> 从任何地方打开全屏壁纸选择器。托盘图标将工作室带回来。
+- **首选项：**交叉淡入淡出或圆形显示过渡、速度、适合度、五种视觉调整、音频、fps 上限和暂停规则、日/夜壁纸、强调色、启动和更新检查。
+- **附加：** 31 个桌面小部件、在检查器中编辑的场景用户属性、用于超大视频的 ffmpeg"轻型"副本、质量预设和性能页面上的实时计数器。
+- 更新检查仅报告较新的版本；没有任何内容会自行下载或安装。
 
 ## 限制
 
-- 没有创意工坊或社区浏览；分享一套设置要把媒体文件和导出的设置文件一起发给对方。
-- 应用类型的 Wallpaper Engine 项目无法运行；网页和场景项目可以。
+- 没有研讨会或社区浏览器；共享设置意味着发送带有导出的设置文件的媒体文件。
+- App类型的Wallpaper Engine项目无法运行； Web 和场景项目都可以。
 - 在 Windows 11 x64 上构建并测试。在 Windows 10 上，工作室退回到 Solid 外观，并且尚未在真正的 Windows 10 硬件上运行。
+
+<a id="under-the-hood"></a>
+## 底层实现
+
+<details>
+<summary><b>键盘</b></summary>
+
+| 按键 | 行动 |
+|---|---|
+| <kbd>Win</kbd>+<kbd>T</kbd> | 壁纸选择器，随时随地；当另一个应用程序拥有 Win+T 时，<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd> 也可以工作 |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 或 <kbd>F1</kbd> | 命令调色板（壁纸和工作室命令） |
+| <kbd>/</kbd> | 集中库搜索（在文本字段之外） |
+| <kbd>Space</kbd> | 暂停或恢复播放壁纸（在文本字段之外） |
+| <kbd>Esc</kbd> | 关闭调色板、菜单或对话框，并清除搜索字段 |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | 在命令面板中移动并选择 |
+
+</details>
+
+<details>
+<summary><b>项目布局</b></summary>
+
+| 小路 | 它包含什么 |
+|---|---|
+| `src/` | 工作室：GPUI 窗口 (`studio.rs`)、页面和控件 (`ui/`)、12 个 UI 翻译（`i18n.rs`、`i18n/`）、`look.json` 阅读器和引擎客户端 |
+| `vendor/litewall/` | 引擎：`runtime/` 控制器、`core/` 共享规则（适合、暂停、播放列表、小部件）、`win/` 桌面主机和探针、`media/` Media Foundation 解码器和 D3D11 演示器 |
+| `vendor/frame-rust/` | 场景和网页壁纸的供应箱：`scene`、`render`、`script`、`audio`、`pkg`、`web` |
+| `tools/`、`installer/` | `package_addon.py` 构建发布 zip； `make_installer.py` 和 `rustywallpaper.iss` 构建安装 exe |
+| `release/identity.json` | 存储库和更新检查 URL 编译到引擎中 |
+
+</details>
+
+<details>
+<summary><b>环境变量</b></summary>
+
+| 多变的 | 影响 |
+|---|---|
+| `RUSTYFILES_LOOK` | `look.json` 要遵循的路径； rustyfiles 在启动附加组件时设置它 |
+| `RUSTYWALLPAPER_ENGINE` | studio启动的引擎exe的路径（默认：在studio exe旁边） |
+| `RW_PAGE` | 工作室打开的页面：`0` 已安装、`1` 播放列表、`2` 首选项、`3` 性能 |
+| `RW_DEBUG` | 调试日志记录：来自引擎的每帧计时和 `studio.log` 中的额外行 |
+| `RUST_LOG` | 工作室的日志过滤器（`off`、`error`、`warn`、`info`、`debug`、`trace`） |
+| `RUSTYFILES_GLASS_STATS` | HyperGlass 统计行（还打开调试日志记录） |
+| `RW_STUDIO_ALLOW_MULTI` | 允许第二个工作室进程 |
+
+</details>
+
+<details>
+<summary><b>制作方法</b></summary>
+
+studio是一个通过gpui-kit用GPUI绘制的Rust程序。该引擎是一个独立的 Rust 程序，工作室启动并通过本地管道驱动。 GitHub Actions 构建两个二进制文件并在每次推送时运行核心测试和 Web 主机测试；标签构建 zip 和安装程序并将它们附加到版本中。
+
+基准测试是在上述一台机器上运行测量的。 frame-rust 行来自同一盒子上 frame-rust 自己的 `frame-tools` 二进制文件；正如基准说明所述，Wallpaper Engine 行引用自 frame-rust 的自述文件。
+
+</details>
+
+## 状态
+
+0.5.2 是当前版本。在 Windows 11 x64 上构建并测试；在 Windows 10 上，工作室退回到实心窗口，并且尚未在 Windows 10 硬件上运行。欢迎错误报告和拉取请求。
 
 <a id="build"></a>
 ## 构建
@@ -175,7 +287,13 @@ cargo build --release
 
 ## 社区
 
-有问题、想法，或者有值得展示的壁纸：[来 Discord 聊聊](https://discord.gg/wj9ycNgHV6)。
+问题、想法或值得炫耀的壁纸：[加入 Discord](https://discord.gg/wj9ycNgHV6)。
+
+想自己改变一些事情吗？ [CONTRIBUTING.md](CONTRIBUTING.md) 包含构建、测试和拉取请求规则。使用人工智能编码代理？首先将其指向 [AGENTS.md](AGENTS.md)。
+
+## 致谢
+
+[RustyFiles](https://github.com/gelenmedya/rustyfiles) 设置外观：调色板、HyperGlass 水洗和 `look.json` 规则。来自 Zed 编辑器的 [GPUI](https://gpui.rs) 绘制工作室，[gpui-kit](https://github.com/longbridge/gpui-kit) 提供其控件。来自 [frame-rust](https://github.com/aliumutidiz/frame-rust) 的供应箱添加了场景、SceneScript、场景音频、`.pkg` 读取、wgpu 渲染器和网页壁纸；他们的许可证位于 `THIRD_PARTY_NOTICES.md` 中。使用 [windows-rs](https://github.com/microsoft/windows-rs) 和锁定文件中列出的其他板条箱构建。
 
 ## 许可证
 
