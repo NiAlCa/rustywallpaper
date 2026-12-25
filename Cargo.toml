@@ -89,6 +89,100 @@ lto = "fat"
 codegen-units = 1
 strip = true
 
+# What runs now and then, built for size: the studio's window code and what it draws with, and the
+# engine's shader translator, web host and scripts. Frames cost the same: their time goes to GPUI,
+# the text shaper, the decoders and the driver, which keep opt-level 3.
+[profile.release.package.rustywallpaper]
+opt-level = "s"
+[profile.release.package.gpui-component]
+opt-level = "s"
+[profile.release.package.gpui-base]
+opt-level = "s"
+[profile.release.package.usvg]
+opt-level = "s"
+[profile.release.package.resvg]
+opt-level = "s"
+[profile.release.package.roxmltree]
+opt-level = "s"
+[profile.release.package.simplecss]
+opt-level = "s"
+[profile.release.package.svgtypes]
+opt-level = "s"
+[profile.release.package.tiny-skia]
+opt-level = "s"
+[profile.release.package.tiny-skia-path]
+opt-level = "s"
+[profile.release.package.regex-automata]
+opt-level = "s"
+[profile.release.package.regex-syntax]
+opt-level = "s"
+[profile.release.package.aho-corasick]
+opt-level = "s"
+[profile.release.package.markdown]
+opt-level = "s"
+[profile.release.package.html5ever]
+opt-level = "s"
+[profile.release.package.markup5ever]
+opt-level = "s"
+[profile.release.package.tendril]
+opt-level = "s"
+[profile.release.package.exr]
+opt-level = "s"
+[profile.release.package.tiff]
+opt-level = "s"
+[profile.release.package.jiff]
+opt-level = "s"
+[profile.release.package.ropey]
+opt-level = "s"
+[profile.release.package.serde_json]
+opt-level = "s"
+[profile.release.package.url]
+opt-level = "s"
+[profile.release.package.idna]
+opt-level = "s"
+[profile.release.package.accesskit]
+opt-level = "s"
+[profile.release.package.accesskit_consumer]
+opt-level = "s"
+[profile.release.package.accesskit_windows]
+opt-level = "s"
+[profile.release.package.naga]
+opt-level = "s"
+[profile.release.package.pp-rs]
+opt-level = "s"
+[profile.release.package.codespan-reporting]
+opt-level = "s"
+[profile.release.package.wry]
+opt-level = "s"
+[profile.release.package.cookie]
+opt-level = "s"
+[profile.release.package.time]
+opt-level = "s"
+[profile.release.package.http]
+opt-level = "s"
+[profile.release.package.webview2-com]
+opt-level = "s"
+[profile.release.package.webview2-com-sys]
+opt-level = "s"
+[profile.release.package.moxcms]
+opt-level = "s"
+[profile.release.package.num-bigint]
+opt-level = "s"
+[profile.release.package.num-rational]
+opt-level = "s"
+[profile.release.package.libloading]
+opt-level = "s"
+[profile.release.package.litewall-runtime]
+opt-level = "s"
+[profile.release.package.frame-web]
+opt-level = "s"
+[profile.release.package.frame-script]
+opt-level = "s"
+[profile.release.package.ttf-parser]
+opt-level = "s"
+[profile.release.package.encoding_rs]
+opt-level = "s"
+
 [patch.crates-io]
 # gelenmedya's GPUI fork (the one rustyfiles itself is built on), same rev as rustyfiles main
 gpui = { git = "https://github.com/gelenmedya/rf-gpui", rev = "554c317187cb72b63b8fdba12fe4bfba923784da" }
